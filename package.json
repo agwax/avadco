@@ -1,6 +1,6 @@
 {
   "name": "avad",
-  "version": "0.15.15.0",
+  "version": "0.16.2.0",
   "description": "Avad — Claude Code skills + fast headless browser. One repo, one install, entire AI engineering workflow.",
   "license": "MIT",
   "type": "module",
