@@ -1,0 +1,46 @@
+import type { HostConfig } from '../scripts/host-config';
+
+const slate: HostConfig = {
+  name: 'slate',
+  displayName: 'Slate',
+  cliCommand: 'slate',
+  cliAliases: [],
+
+  globalRoot: '.slate/skills/avad',
+  localSkillRoot: '.slate/skills/avad',
+  hostSubdir: '.slate',
+  usesEnvVars: true,
+
+  frontmatter: {
+    mode: 'allowlist',
+    keepFields: ['name', 'description'],
+    descriptionLimit: null,
+  },
+
+  generation: {
+    generateMetadata: false,
+    skipSkills: ['codex'],
+  },
+
+  pathRewrites: [
+    { from: '~/.claude/skills/avad', to: '~/.slate/skills/avad' },
+    { from: '.claude/skills/avad', to: '.slate/skills/avad' },
+    { from: '.claude/skills', to: '.slate/skills' },
+  ],
+
+  runtimeRoot: {
+    globalSymlinks: ['bin', 'browse/dist', 'browse/bin', 'avad-upgrade', 'ETHOS.md'],
+    globalFiles: {
+      'review': ['checklist.md', 'TODOS-format.md'],
+    },
+  },
+
+  install: {
+    prefixable: false,
+    linkingStrategy: 'symlink-generated',
+  },
+
+  learningsMode: 'basic',
+};
+
+export default slate;
