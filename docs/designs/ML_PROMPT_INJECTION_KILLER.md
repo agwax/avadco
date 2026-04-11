@@ -1,9 +1,9 @@
 # ML Prompt Injection Killer
 
 **Status:** P0 TODO (follow-up to sidebar security fix PR)
-**Branch:** agwacom/extension-prompt-injection-defense
+**Branch:** avadco/extension-prompt-injection-defense
 **Date:** 2026-03-28
-**CEO Plan:** ~/.avad/projects/agwacom-avad-G/ceo-plans/2026-03-28-sidebar-prompt-injection-defense.md
+**CEO Plan:** ~/.avad/projects/avadco-marketplace/ceo-plans/2026-03-28-sidebar-prompt-injection-defense.md
 
 ## The Problem
 

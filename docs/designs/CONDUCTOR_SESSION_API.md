@@ -55,7 +55,7 @@ Discovery endpoint listing active workspaces.
     {
       "id": "abc123",
       "name": "avad",
-      "branch": "agwacom/chrome-extension-ctrl",
+      "branch": "avadco/chrome-extension-ctrl",
       "directory": "/Users/garry/avad",
       "pid": 12345,
       "active": true

@@ -241,7 +241,7 @@ function resolveClaudeCodeCwd(
   jsonlFiles: string[]
 ): string | null {
   // Fast-path: decode directory name
-  // e.g., -Users-agwacom-git-repo → /Users/agwacom/git/repo
+  // e.g., -Users-avadco-git-repo → /Users/avadco/git/repo
   const decoded = dirName.replace(/^-/, "/").replace(/-/g, "/");
   if (existsSync(decoded)) return decoded;
 

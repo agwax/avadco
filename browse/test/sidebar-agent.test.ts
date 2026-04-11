@@ -402,7 +402,7 @@ describe('describeToolCall', () => {
   });
 
   test('full browse binary path recognized', () => {
-    const result = describeToolCall('Bash', { command: '/Users/agwacom/.claude/skills/avad/browse/dist/browse goto https://example.com' });
+    const result = describeToolCall('Bash', { command: '/Users/avadco/.claude/skills/avad/browse/dist/browse goto https://example.com' });
     expect(result).toBe('Opening https://example.com');
   });
 

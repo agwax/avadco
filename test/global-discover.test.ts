@@ -43,9 +43,9 @@ describe("avad-global-discover", () => {
     });
 
     test("SSH and HTTPS for same repo normalize to same URL", () => {
-      const ssh = normalizeRemoteUrl("git@github.com:agwacom/avad-G.git");
-      const https = normalizeRemoteUrl("https://github.com/agwacom/avad-G.git");
-      const httpsNoDotGit = normalizeRemoteUrl("https://github.com/agwacom/avad-G");
+      const ssh = normalizeRemoteUrl("git@github.com:avadco/marketplace.git");
+      const https = normalizeRemoteUrl("https://github.com/avadco/marketplace.git");
+      const httpsNoDotGit = normalizeRemoteUrl("https://github.com/avadco/marketplace");
       expect(ssh).toBe(https);
       expect(https).toBe(httpsNoDotGit);
     });

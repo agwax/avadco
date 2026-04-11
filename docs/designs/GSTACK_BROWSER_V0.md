@@ -3,7 +3,7 @@
 **Date:** 2026-03-30
 **Author:** naifco + Claude Code
 **Status:** Phase 1a shipped, Phase 1b in progress
-**Branch:** agwacom/avad-G-as-browser
+**Branch:** avadco/marketplace-as-browser
 
 ## The Thesis
 

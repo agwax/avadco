@@ -136,24 +136,24 @@ describe('config', () => {
 
     test('parses SSH remote URLs', () => {
       // Test the regex directly since we can't mock Bun.spawnSync easily
-      const url = 'git@github.com:agwacom/avad-G.git';
+      const url = 'git@github.com:avadco/marketplace.git';
       const match = url.match(/[:/]([^/]+)\/([^/]+?)(?:\.git)?$/);
       expect(match).not.toBeNull();
-      expect(`${match![1]}-${match![2]}`).toBe('agwacom-avad-G');
+      expect(`${match![1]}-${match![2]}`).toBe('avadco-marketplace');
     });
 
     test('parses HTTPS remote URLs', () => {
-      const url = 'https://github.com/agwacom/avad-G.git';
+      const url = 'https://github.com/avadco/marketplace.git';
       const match = url.match(/[:/]([^/]+)\/([^/]+?)(?:\.git)?$/);
       expect(match).not.toBeNull();
-      expect(`${match![1]}-${match![2]}`).toBe('agwacom-avad-G');
+      expect(`${match![1]}-${match![2]}`).toBe('avadco-marketplace');
     });
 
     test('parses HTTPS remote URLs without .git suffix', () => {
-      const url = 'https://github.com/agwacom/avad-G';
+      const url = 'https://github.com/avadco/marketplace';
       const match = url.match(/[:/]([^/]+)\/([^/]+?)(?:\.git)?$/);
       expect(match).not.toBeNull();
-      expect(`${match![1]}-${match![2]}`).toBe('agwacom-avad-G');
+      expect(`${match![1]}-${match![2]}`).toBe('avadco-marketplace');
     });
   });
 

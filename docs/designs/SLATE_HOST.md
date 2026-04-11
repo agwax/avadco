@@ -1,7 +1,7 @@
 # Slate Host Integration — Research & Design Doc
 
 **Date:** 2026-04-02
-**Branch:** agwacom/slate-agent-support
+**Branch:** avadco/slate-agent-support
 **Status:** Research complete, blocked on host config refactor
 **Supersedes:** None
 

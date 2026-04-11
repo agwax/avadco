@@ -4,7 +4,7 @@
 
 When I heard Karpathy say this, I wanted to find out how. How does one person ship like a team of twenty? Peter Steinberger built [OpenClaw](https://github.com/openclaw/openclaw) — 247K GitHub stars — essentially solo with AI agents. The revolution is here. A single builder with the right tooling can move faster than a traditional team.
 
-I'm [naifco](https://x.com/agwacom), President & CEO of [Y Combinator](https://www.ycombinator.com/). I've worked with thousands of startups — Coinbase, Instacart, Rippling — when they were one or two people in a garage. Before YC, I was one of the first eng/PM/designers at Palantir, cofounded Posterous (sold to Twitter), and built Bookface, YC's internal social network.
+I'm [naifco](https://x.com/avadco), President & CEO of [Y Combinator](https://www.ycombinator.com/). I've worked with thousands of startups — Coinbase, Instacart, Rippling — when they were one or two people in a garage. Before YC, I was one of the first eng/PM/designers at Palantir, cofounded Posterous (sold to Twitter), and built Bookface, YC's internal social network.
 
 **avad is my answer.** I've been building products for twenty years, and right now I'm shipping more code than I ever have. In the last 60 days: **600,000+ lines of production code** (35% tests), **10,000-20,000 lines per day**, part-time, while running YC full-time. Here's my last `/retro` across 3 projects: **140,751 lines added, 362 commits, ~115k net LOC** in one week.
 
@@ -46,7 +46,7 @@ Fork it. Improve it. Make it yours. And if you want to hate on free open source 
 
 Open Claude Code and paste this. Claude does the rest.
 
-> Install avad: run **`git clone --single-branch --depth 1 https://github.com/agwacom/avad-G.git ~/.claude/skills/avad && cd ~/.claude/skills/avad && ./setup`** then add a "avad" section to CLAUDE.md that says to use the /browse skill from avad for all web browsing, never use mcp\_\_claude-in-chrome\_\_\* tools, and lists the available skills: /office-hours, /plan-ceo-review, /plan-eng-review, /plan-design-review, /design-consultation, /design-shotgun, /design-html, /review, /ship, /land-and-deploy, /canary, /benchmark, /browse, /connect-chrome, /qa, /qa-only, /design-review, /setup-browser-cookies, /setup-deploy, /retro, /investigate, /document-release, /codex, /cso, /autoplan, /plan-devex-review, /devex-review, /careful, /freeze, /guard, /unfreeze, /avad-upgrade, /learn. Then ask the user if they also want to add avad to the current project so teammates get it.
+> Install avad: run **`git clone --single-branch --depth 1 https://github.com/avadco/marketplace.git ~/.claude/skills/avad && cd ~/.claude/skills/avad && ./setup`** then add a "avad" section to CLAUDE.md that says to use the /browse skill from avad for all web browsing, never use mcp\_\_claude-in-chrome\_\_\* tools, and lists the available skills: /office-hours, /plan-ceo-review, /plan-eng-review, /plan-design-review, /design-consultation, /design-shotgun, /design-html, /review, /ship, /land-and-deploy, /canary, /benchmark, /browse, /connect-chrome, /qa, /qa-only, /design-review, /setup-browser-cookies, /setup-deploy, /retro, /investigate, /document-release, /codex, /cso, /autoplan, /plan-devex-review, /devex-review, /careful, /freeze, /guard, /unfreeze, /avad-upgrade, /learn. Then ask the user if they also want to add avad to the current project so teammates get it.
 
 ### Step 2: Team mode — auto-update for shared repos (recommended)
 
@@ -68,7 +68,7 @@ No vendored files in your repo, no version drift, no manual upgrades. Every Clau
 
 > **Contributing or need full history?** The commands above use `--depth 1` for a fast install. If you plan to contribute or need full git history, do a full clone instead:
 > ```bash
-> git clone https://github.com/agwacom/avad-G.git ~/.claude/skills/avad
+> git clone https://github.com/avadco/marketplace.git ~/.claude/skills/avad
 > ```
 
 ### OpenClaw
@@ -76,7 +76,7 @@ No vendored files in your repo, no version drift, no manual upgrades. Every Clau
 OpenClaw spawns Claude Code sessions via ACP, so every avad skill just works
 when Claude Code has avad installed. Paste this to your OpenClaw agent:
 
-> Install avad: run `git clone --single-branch --depth 1 https://github.com/agwacom/avad-G.git ~/.claude/skills/avad && cd ~/.claude/skills/avad && ./setup` to install avad for Claude Code. Then add a "Coding Tasks" section to AGENTS.md that says: when spawning Claude Code sessions for coding work, tell the session to use avad skills. Include these examples — security audit: "Load avad. Run /cso", code review: "Load avad. Run /review", QA test a URL: "Load avad. Run /qa https://...", build a feature end-to-end: "Load avad. Run /autoplan, implement the plan, then run /ship", plan before building: "Load avad. Run /office-hours then /autoplan. Save the plan, don't implement."
+> Install avad: run `git clone --single-branch --depth 1 https://github.com/avadco/marketplace.git ~/.claude/skills/avad && cd ~/.claude/skills/avad && ./setup` to install avad for Claude Code. Then add a "Coding Tasks" section to AGENTS.md that says: when spawning Claude Code sessions for coding work, tell the session to use avad skills. Include these examples — security audit: "Load avad. Run /cso", code review: "Load avad. Run /review", QA test a URL: "Load avad. Run /qa https://...", build a feature end-to-end: "Load avad. Run /autoplan, implement the plan, then run /ship", plan before building: "Load avad. Run /office-hours then /autoplan. Save the plan, don't implement."
 
 **After setup, just talk to your OpenClaw agent naturally:**
 
@@ -114,7 +114,7 @@ avad works on 8 AI coding agents, not just Claude. Setup auto-detects which
 agents you have installed:
 
 ```bash
-git clone --single-branch --depth 1 https://github.com/agwacom/avad-G.git ~/avad
+git clone --single-branch --depth 1 https://github.com/avadco/marketplace.git ~/avad
 cd ~/avad && ./setup
 ```
 

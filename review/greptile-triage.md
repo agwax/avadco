@@ -199,9 +199,9 @@ Format:
 
 Example entries:
 ```
-2026-03-13 | agwacom/myapp | fp | app/services/auth_service.rb | race-condition
-2026-03-13 | agwacom/myapp | fix | app/models/user.rb | null-check
-2026-03-13 | agwacom/myapp | already-fixed | lib/payments.rb | error-handling
+2026-03-13 | avadco/myapp | fp | app/services/auth_service.rb | race-condition
+2026-03-13 | avadco/myapp | fix | app/models/user.rb | null-check
+2026-03-13 | avadco/myapp | already-fixed | lib/payments.rb | error-handling
 ```
 
 ---
