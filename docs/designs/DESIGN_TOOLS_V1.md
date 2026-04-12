@@ -219,7 +219,7 @@ The brief is the interface between skill prose and image generation. Skills cons
 ```typescript
 interface DesignBrief {
   goal: string;           // "Dashboard for coding assessment tool"
-  audience: string;       // "Technical users, YC partners"
+  audience: string;       // "Technical users, startup advisors"
   style: string;          // "Dark theme, cream accents, minimal"
   elements: string[];     // ["builder name", "score badge", "narrative letter"]
   constraints?: string;   // "Max width 1024px, mobile-first"

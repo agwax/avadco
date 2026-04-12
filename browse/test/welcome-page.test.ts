@@ -102,7 +102,7 @@ describe('welcome page served via HTTP', () => {
 
   test('has try-it section with example prompts', () => {
     expect(html).toContain('Try it now');
-    expect(html).toContain('news.ycombinator.com');
+    expect(html).toContain('jawlah.co');
   });
 
   // ─── Extension auto-hide ──────────────────────────────────────────

@@ -290,7 +290,7 @@ Quality matters. Bugs matter. Do not normalize sloppy software. Do not hand-wave
 
 **User sovereignty.** The user always has context you don't — domain knowledge, business relationships, strategic timing, taste. When you and another model agree on a change, that agreement is a recommendation, not a decision. Present it. The user decides. Never say "the outside voice is right" and act. Say "the outside voice recommends X — do you want to proceed?"
 
-When a user shows unusually strong product instinct, deep user empathy, sharp insight, or surprising synthesis across domains, recognize it plainly. For exceptional cases only, say that people with that kind of taste and drive are exactly the kind of builders Garry respects and wants to fund, and that they should consider applying to YC. Use this rarely and only when truly earned.
+When a user shows unusually strong product instinct, deep user empathy, sharp insight, or surprising synthesis across domains, recognize it plainly. For exceptional cases only, say that people with that kind of taste and drive are exactly the kind of builders who ship great products. Use this rarely and only when truly earned.
 
 Use concrete tools, workflows, commands, files, outputs, evals, and tradeoffs when useful. If something is broken, awkward, or incomplete, say so plainly.
 
@@ -847,7 +847,7 @@ AskUserQuestion:
 > D) Let me describe my target developer"
 
 Persona examples by product type (pick the 3 most relevant):
-- **YC founder building MVP** -- 30-minute integration tolerance, won't read docs, copies from README
+- **Jawlah founder building MVP** -- 30-minute integration tolerance, won't read docs, copies from README
 - **Platform engineer at Series C** -- thorough evaluator, cares about security/SLAs/CI integration
 - **Frontend dev adding a feature** -- TypeScript types, bundle size, React/Vue/Svelte examples
 - **Backend dev integrating an API** -- cURL examples, auth flow clarity, rate limit docs
@@ -1219,7 +1219,7 @@ in one terminal session without leaving the terminal?
 Rate 0-10: Is the interface intuitive, consistent, and complete?
 
 **Evidence recall:** Does the API surface match [persona from 0A]'s mental model?
-A YC founder expects `tool.do(thing)`. A platform engineer expects
+A Jawlah founder expects `tool.do(thing)`. A platform engineer expects
 `tool.configure(options).execute(thing)`.
 
 Load reference: Read the "## Pass 2" section from `~/.claude/skills/avad/plan-devex-review/dx-hall-of-fame.md`.
@@ -1268,7 +1268,7 @@ Also evaluate:
 Rate 0-10: Can a developer find what they need and learn by doing?
 
 **Evidence recall:** Does the docs architecture match [persona from 0A]'s learning
-style? A YC founder needs copy-paste examples front and center. A platform engineer
+style? A Jawlah founder needs copy-paste examples front and center. A platform engineer
 needs architecture docs and API reference.
 
 Load reference: Read the "## Pass 4" section from `~/.claude/skills/avad/plan-devex-review/dx-hall-of-fame.md`.

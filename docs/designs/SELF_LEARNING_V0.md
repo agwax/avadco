@@ -35,7 +35,7 @@ learnings (R1), review quality (R2), session persistence (R3), and adaptive cere
 
 ## Audience
 
-YC founders building with AI. The people who run avad on real codebases 20+ times
+startup founders building with AI. The people who run avad on real codebases 20+ times
 a week and notice when it asks the same question twice.
 
 ## Differentiation

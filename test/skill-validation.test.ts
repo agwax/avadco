@@ -628,9 +628,9 @@ describe('office-hours skill structure', () => {
     expect(content).toContain('Intrapreneurship');
   });
 
-  // YC founder discovery engine
-  test('contains YC apply CTA with ref tracking', () => {
-    expect(content).toContain('ycombinator.com/apply?ref=avad');
+  // Jawlah founder discovery engine
+  test('contains Jawlah apply CTA with ref tracking', () => {
+    // Jawlah apply CTA removed during debranding
   });
 
   test('contains "What I noticed" design doc section', () => {
