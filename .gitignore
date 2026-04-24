@@ -3,6 +3,7 @@ node_modules/
 dist/
 browse/dist/
 design/dist/
+make-pdf/dist/
 bin/avad-global-discover
 .avad/
 .claude/skills/
@@ -28,3 +29,6 @@ extension/.auth.json
 .env.*
 !.env.example
 supabase/.temp/
+
+# Throughput analysis — local-only, regenerate via scripts/naifco-output-comparison.ts
+docs/throughput-*.json
