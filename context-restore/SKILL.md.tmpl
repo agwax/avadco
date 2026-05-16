@@ -62,7 +62,8 @@ Parse the user's input:
 
 ```bash
 {{SLUG_SETUP}}
-CHECKPOINT_DIR="${AVAD_HOME:-$HOME/.avad}/projects/$SLUG/checkpoints"
+eval "$(~/.claude/skills/avad/bin/avad-paths)"
+CHECKPOINT_DIR="$AVAD_STATE_ROOT/projects/$SLUG/checkpoints"
 if [ ! -d "$CHECKPOINT_DIR" ]; then
   echo "NO_CHECKPOINTS"
 else

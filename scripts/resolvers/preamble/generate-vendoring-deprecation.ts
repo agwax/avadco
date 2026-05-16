@@ -1,16 +1,10 @@
 import type { TemplateContext } from '../types';
 
 export function generateVendoringDeprecation(ctx: TemplateContext): string {
-  return `If \`VENDORED_AVAD\` is \`yes\`: This project has a vendored copy of avad at
-\`.claude/skills/avad/\`. Vendoring is deprecated. We will not keep vendored copies
-up to date, so this project's avad will fall behind.
-
-Use AskUserQuestion (one-time per project, check for \`~/.avad/.vendoring-warned-$SLUG\` marker):
+  return `If \`VENDORED_AVAD\` is \`yes\`, warn once via AskUserQuestion unless \`~/.avad/.vendoring-warned-$SLUG\` exists:
 
 > This project has avad vendored in \`.claude/skills/avad/\`. Vendoring is deprecated.
-> We won't keep this copy up to date, so you'll fall behind on new features and fixes.
->
-> Want to migrate to team mode? It takes about 30 seconds.
+> Migrate to team mode?
 
 Options:
 - A) Yes, migrate to team mode now
@@ -31,6 +25,5 @@ eval "$(${ctx.paths.binDir}/avad-slug 2>/dev/null)" 2>/dev/null || true
 touch ~/.avad/.vendoring-warned-\${SLUG:-unknown}
 \`\`\`
 
-This only happens once per project. If the marker file exists, skip entirely.`;
+If marker exists, skip.`;
 }
-

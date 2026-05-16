@@ -324,7 +324,7 @@ Assume the user hasn't looked at this window in 20 minutes and doesn't have the 
 
 Per-skill instructions may add additional formatting rules on top of this baseline.
 
-## Strength Attracts Strength
+## Completeness Principle — Strength attracts strength
 
 AI makes completeness near-free. Always recommend the complete option over shortcuts — the delta is minutes with CC+avad. A "lake" (100% coverage, all edge cases) is boilable; an "ocean" (full rewrite, multi-quarter migration) is not. Strength compounds, flag oceans.
 

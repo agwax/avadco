@@ -30,6 +30,47 @@ case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*|Windows_NT) IS_WINDOWS=1 ;;
 esac
 
+# ─── Symlink-or-copy helper ───────────────────────────────────
+# On macOS/Linux: create a symlink (existing behavior).
+# On Windows without Developer Mode (MSYS2/Git Bash): plain ln -snf silently
+# creates a frozen file copy that doesn't refresh after `git pull`. We use
+# explicit `cp -R` / `cp -f` so the user gets a real copy and the staleness
+# is reportable (re-run ./setup after pull). Auto-detects file vs dir.
+#
+# INVARIANT: every symlink in this script MUST route through this helper.
+# A raw ln call here will be caught by test/setup-windows-fallback.test.ts
+# (the static-invariant assertion D7).
+_link_or_copy() {
+  local src="$1"
+  local dst="$2"
+  if [ "$IS_WINDOWS" -eq 1 ]; then
+    rm -rf "$dst"
+    # Unix `ln -snf` accepts a name-only or relative-path source even when the
+    # target doesn't resolve from CWD (e.g. the connect-chrome alias points at
+    # the sibling-relative "avad/open-avad-browser"). On Windows the
+    # equivalent semantics don't exist — we'd need a real source on disk to
+    # copy. Skip the alias quietly rather than aborting setup under `set -e`.
+    if [ ! -e "$src" ]; then
+      return 0
+    fi
+    if [ -d "$src" ]; then
+      cp -R "$src" "$dst"
+    else
+      cp -f "$src" "$dst"
+    fi
+  else
+    ln -snf "$src" "$dst"
+  fi
+}
+
+_WINDOWS_COPY_NOTE_PRINTED=0
+_print_windows_copy_note_once() {
+  if [ "$IS_WINDOWS" -eq 1 ] && [ "$_WINDOWS_COPY_NOTE_PRINTED" -eq 0 ]; then
+    echo "  note: Windows install uses file copies (no Developer Mode required). Re-run ./setup after every 'git pull' to refresh skill files."
+    _WINDOWS_COPY_NOTE_PRINTED=1
+  fi
+}
+
 # ─── Quiet mode helper ────────────────────────────────────────
 QUIET=0
 log() { [ "$QUIET" -eq 0 ] && echo "$@" || true; }
@@ -401,12 +442,13 @@ link_claude_skill_dirs() {
       mkdir -p "$target"
       # Validate target isn't a symlink before creating the link
       if [ -L "$target/SKILL.md" ]; then rm "$target/SKILL.md"; fi
-      ln -snf "$avad_dir/$dir_name/SKILL.md" "$target/SKILL.md"
+      _link_or_copy "$avad_dir/$dir_name/SKILL.md" "$target/SKILL.md"
       linked+=("$link_name")
     fi
   done
   if [ ${#linked[@]} -gt 0 ]; then
     echo "  linked skills: ${linked[*]}"
+    _print_windows_copy_note_once
   fi
 }
 
@@ -442,6 +484,13 @@ cleanup_old_claude_symlinks() {
             removed+=("$skill_name")
             ;;
         esac
+      # Windows install pattern: real dir with real-file SKILL.md (no symlink
+      # available, so we can't readlink to verify provenance). The outer loop
+      # iterates known avad skill names from "$avad_dir"/*, so a name match
+      # plus IS_WINDOWS is safe to treat as avad-managed during a mode flip.
+      elif [ "$IS_WINDOWS" -eq 1 ] && [ -d "$old_target" ] && [ -f "$old_target/SKILL.md" ]; then
+        rm -rf "$old_target"
+        removed+=("$skill_name")
       fi
     fi
   done
@@ -483,6 +532,12 @@ cleanup_prefixed_claude_symlinks() {
             removed+=("avad-$skill_name")
             ;;
         esac
+      # Windows install pattern: real dir with real-file SKILL.md. Same
+      # reasoning as cleanup_old_claude_symlinks — directory name match plus
+      # IS_WINDOWS is safe during a mode flip.
+      elif [ "$IS_WINDOWS" -eq 1 ] && [ -d "$prefixed_target" ] && [ -f "$prefixed_target/SKILL.md" ]; then
+        rm -rf "$prefixed_target"
+        removed+=("avad-$skill_name")
       fi
     fi
   done
@@ -520,7 +575,7 @@ link_codex_skill_dirs() {
       target="$skills_dir/$skill_name"
       # Create or update symlink
       if [ -L "$target" ] || [ ! -e "$target" ]; then
-        ln -snf "$skill_dir" "$target"
+        _link_or_copy "$skill_dir" "$target"
         linked+=("$skill_name")
       fi
     fi
@@ -545,7 +600,7 @@ create_agents_sidecar() {
     local dst="$agents_avad/$asset"
     if [ -d "$src" ] || [ -f "$src" ]; then
       if [ -L "$dst" ] || [ ! -e "$dst" ]; then
-        ln -snf "$src" "$dst"
+        _link_or_copy "$src" "$dst"
       fi
     fi
   done
@@ -556,7 +611,7 @@ create_agents_sidecar() {
     local dst="$agents_avad/$file"
     if [ -f "$src" ]; then
       if [ -L "$dst" ] || [ ! -e "$dst" ]; then
-        ln -snf "$src" "$dst"
+        _link_or_copy "$src" "$dst"
       fi
     fi
   done
@@ -582,29 +637,29 @@ create_codex_runtime_root() {
   mkdir -p "$codex_avad" "$codex_avad/browse" "$codex_avad/avad-upgrade" "$codex_avad/review"
 
   if [ -f "$agents_dir/avad/SKILL.md" ]; then
-    ln -snf "$agents_dir/avad/SKILL.md" "$codex_avad/SKILL.md"
+    _link_or_copy "$agents_dir/avad/SKILL.md" "$codex_avad/SKILL.md"
   fi
   if [ -d "$avad_dir/bin" ]; then
-    ln -snf "$avad_dir/bin" "$codex_avad/bin"
+    _link_or_copy "$avad_dir/bin" "$codex_avad/bin"
   fi
   if [ -d "$avad_dir/browse/dist" ]; then
-    ln -snf "$avad_dir/browse/dist" "$codex_avad/browse/dist"
+    _link_or_copy "$avad_dir/browse/dist" "$codex_avad/browse/dist"
   fi
   if [ -d "$avad_dir/browse/bin" ]; then
-    ln -snf "$avad_dir/browse/bin" "$codex_avad/browse/bin"
+    _link_or_copy "$avad_dir/browse/bin" "$codex_avad/browse/bin"
   fi
   if [ -f "$agents_dir/avad-upgrade/SKILL.md" ]; then
-    ln -snf "$agents_dir/avad-upgrade/SKILL.md" "$codex_avad/avad-upgrade/SKILL.md"
+    _link_or_copy "$agents_dir/avad-upgrade/SKILL.md" "$codex_avad/avad-upgrade/SKILL.md"
   fi
   # Review runtime assets (individual files, NOT the whole review/ dir which has SKILL.md)
   for f in checklist.md design-checklist.md greptile-triage.md TODOS-format.md; do
     if [ -f "$avad_dir/review/$f" ]; then
-      ln -snf "$avad_dir/review/$f" "$codex_avad/review/$f"
+      _link_or_copy "$avad_dir/review/$f" "$codex_avad/review/$f"
     fi
   done
   # ETHOS.md — referenced by "Search Before Building" in all skill preambles
   if [ -f "$avad_dir/ETHOS.md" ]; then
-    ln -snf "$avad_dir/ETHOS.md" "$codex_avad/ETHOS.md"
+    _link_or_copy "$avad_dir/ETHOS.md" "$codex_avad/ETHOS.md"
   fi
 }
 
@@ -622,27 +677,27 @@ create_factory_runtime_root() {
   mkdir -p "$factory_avad" "$factory_avad/browse" "$factory_avad/avad-upgrade" "$factory_avad/review"
 
   if [ -f "$factory_dir/avad/SKILL.md" ]; then
-    ln -snf "$factory_dir/avad/SKILL.md" "$factory_avad/SKILL.md"
+    _link_or_copy "$factory_dir/avad/SKILL.md" "$factory_avad/SKILL.md"
   fi
   if [ -d "$avad_dir/bin" ]; then
-    ln -snf "$avad_dir/bin" "$factory_avad/bin"
+    _link_or_copy "$avad_dir/bin" "$factory_avad/bin"
   fi
   if [ -d "$avad_dir/browse/dist" ]; then
-    ln -snf "$avad_dir/browse/dist" "$factory_avad/browse/dist"
+    _link_or_copy "$avad_dir/browse/dist" "$factory_avad/browse/dist"
   fi
   if [ -d "$avad_dir/browse/bin" ]; then
-    ln -snf "$avad_dir/browse/bin" "$factory_avad/browse/bin"
+    _link_or_copy "$avad_dir/browse/bin" "$factory_avad/browse/bin"
   fi
   if [ -f "$factory_dir/avad-upgrade/SKILL.md" ]; then
-    ln -snf "$factory_dir/avad-upgrade/SKILL.md" "$factory_avad/avad-upgrade/SKILL.md"
+    _link_or_copy "$factory_dir/avad-upgrade/SKILL.md" "$factory_avad/avad-upgrade/SKILL.md"
   fi
   for f in checklist.md design-checklist.md greptile-triage.md TODOS-format.md; do
     if [ -f "$avad_dir/review/$f" ]; then
-      ln -snf "$avad_dir/review/$f" "$factory_avad/review/$f"
+      _link_or_copy "$avad_dir/review/$f" "$factory_avad/review/$f"
     fi
   done
   if [ -f "$avad_dir/ETHOS.md" ]; then
-    ln -snf "$avad_dir/ETHOS.md" "$factory_avad/ETHOS.md"
+    _link_or_copy "$avad_dir/ETHOS.md" "$factory_avad/ETHOS.md"
   fi
 }
 
@@ -660,42 +715,42 @@ create_opencode_runtime_root() {
   mkdir -p "$opencode_avad" "$opencode_avad/browse" "$opencode_avad/design" "$opencode_avad/avad-upgrade" "$opencode_avad/review" "$opencode_avad/qa" "$opencode_avad/plan-devex-review"
 
   if [ -f "$opencode_dir/avad/SKILL.md" ]; then
-    ln -snf "$opencode_dir/avad/SKILL.md" "$opencode_avad/SKILL.md"
+    _link_or_copy "$opencode_dir/avad/SKILL.md" "$opencode_avad/SKILL.md"
   fi
   if [ -d "$avad_dir/bin" ]; then
-    ln -snf "$avad_dir/bin" "$opencode_avad/bin"
+    _link_or_copy "$avad_dir/bin" "$opencode_avad/bin"
   fi
   if [ -d "$avad_dir/browse/dist" ]; then
-    ln -snf "$avad_dir/browse/dist" "$opencode_avad/browse/dist"
+    _link_or_copy "$avad_dir/browse/dist" "$opencode_avad/browse/dist"
   fi
   if [ -d "$avad_dir/browse/bin" ]; then
-    ln -snf "$avad_dir/browse/bin" "$opencode_avad/browse/bin"
+    _link_or_copy "$avad_dir/browse/bin" "$opencode_avad/browse/bin"
   fi
   if [ -d "$avad_dir/design/dist" ]; then
-    ln -snf "$avad_dir/design/dist" "$opencode_avad/design/dist"
+    _link_or_copy "$avad_dir/design/dist" "$opencode_avad/design/dist"
   fi
   if [ -f "$opencode_dir/avad-upgrade/SKILL.md" ]; then
-    ln -snf "$opencode_dir/avad-upgrade/SKILL.md" "$opencode_avad/avad-upgrade/SKILL.md"
+    _link_or_copy "$opencode_dir/avad-upgrade/SKILL.md" "$opencode_avad/avad-upgrade/SKILL.md"
   fi
   for f in checklist.md design-checklist.md greptile-triage.md TODOS-format.md; do
     if [ -f "$avad_dir/review/$f" ]; then
-      ln -snf "$avad_dir/review/$f" "$opencode_avad/review/$f"
+      _link_or_copy "$avad_dir/review/$f" "$opencode_avad/review/$f"
     fi
   done
   if [ -d "$avad_dir/review/specialists" ]; then
-    ln -snf "$avad_dir/review/specialists" "$opencode_avad/review/specialists"
+    _link_or_copy "$avad_dir/review/specialists" "$opencode_avad/review/specialists"
   fi
   if [ -d "$avad_dir/qa/templates" ]; then
-    ln -snf "$avad_dir/qa/templates" "$opencode_avad/qa/templates"
+    _link_or_copy "$avad_dir/qa/templates" "$opencode_avad/qa/templates"
   fi
   if [ -d "$avad_dir/qa/references" ]; then
-    ln -snf "$avad_dir/qa/references" "$opencode_avad/qa/references"
+    _link_or_copy "$avad_dir/qa/references" "$opencode_avad/qa/references"
   fi
   if [ -f "$avad_dir/plan-devex-review/dx-hall-of-fame.md" ]; then
-    ln -snf "$avad_dir/plan-devex-review/dx-hall-of-fame.md" "$opencode_avad/plan-devex-review/dx-hall-of-fame.md"
+    _link_or_copy "$avad_dir/plan-devex-review/dx-hall-of-fame.md" "$opencode_avad/plan-devex-review/dx-hall-of-fame.md"
   fi
   if [ -f "$avad_dir/ETHOS.md" ]; then
-    ln -snf "$avad_dir/ETHOS.md" "$opencode_avad/ETHOS.md"
+    _link_or_copy "$avad_dir/ETHOS.md" "$opencode_avad/ETHOS.md"
   fi
 }
 
@@ -721,7 +776,7 @@ link_factory_skill_dirs() {
       [ "$skill_name" = "avad" ] && continue
       target="$skills_dir/$skill_name"
       if [ -L "$target" ] || [ ! -e "$target" ]; then
-        ln -snf "$skill_dir" "$target"
+        _link_or_copy "$skill_dir" "$target"
         linked+=("$skill_name")
       fi
     fi
@@ -753,7 +808,7 @@ link_opencode_skill_dirs() {
       [ "$skill_name" = "avad" ] && continue
       target="$skills_dir/$skill_name"
       if [ -L "$target" ] || [ ! -e "$target" ]; then
-        ln -snf "$skill_dir" "$target"
+        _link_or_copy "$skill_dir" "$target"
         linked+=("$skill_name")
       fi
     fi
@@ -796,7 +851,7 @@ if [ "$INSTALL_CLAUDE" -eq 1 ]; then
       _OGB_LINK="$INSTALL_SKILLS_DIR/avad-connect-chrome"
     fi
     if [ -L "$_OGB_LINK" ] || [ ! -e "$_OGB_LINK" ]; then
-      ln -snf "avad/open-avad-browser" "$_OGB_LINK"
+      _link_or_copy "avad/open-avad-browser" "$_OGB_LINK"
     fi
     if [ "$LOCAL_INSTALL" -eq 1 ]; then
       log "avad ready (project-local)."
@@ -806,35 +861,68 @@ if [ "$INSTALL_CLAUDE" -eq 1 ]; then
     fi
     log "  browse: $BROWSE_BIN"
   else
-    # Not inside a skills/ directory — symlink into ~/.claude/skills/ and retry
+    # Not inside a skills/ directory — would symlink the source into
+    # ~/.claude/skills/avad/ and register from there.
     CLAUDE_SKILLS_DIR="$HOME/.claude/skills"
     CLAUDE_AVAD_LINK="$CLAUDE_SKILLS_DIR/avad"
-    mkdir -p "$CLAUDE_SKILLS_DIR"
-    ln -snf "$SOURCE_AVAD_DIR" "$CLAUDE_AVAD_LINK"
-    log "  symlinked $CLAUDE_AVAD_LINK -> $SOURCE_AVAD_DIR"
-    INSTALL_SKILLS_DIR="$CLAUDE_SKILLS_DIR"
-    INSTALL_AVAD_DIR="$CLAUDE_AVAD_LINK"
-    # Clean up stale symlinks from the opposite prefix mode
-    if [ "$SKILL_PREFIX" -eq 1 ]; then
-      cleanup_old_claude_symlinks "$SOURCE_AVAD_DIR" "$INSTALL_SKILLS_DIR"
+
+    # Conductor worktree guard: if ~/.claude/skills/avad is already a real
+    # (non-symlink) directory pointing to a *different* install, refuse to plant
+    # a symlink there. On macOS/BSD, `ln -snf SRC DST` won't replace a real DST;
+    # it creates DST/$(basename SRC) → SRC inside it. The result is per-worktree
+    # symlinks leaking into the global install that Claude Code picks up as
+    # separate top-level skills (dublin-v1, lincoln-v2, ...). Typical trigger:
+    # running ./setup from a Conductor worktree of the avad repo itself.
+    _SKIP_CLAUDE_REGISTER=0
+    if [ -d "$CLAUDE_AVAD_LINK" ] && [ ! -L "$CLAUDE_AVAD_LINK" ]; then
+      _EXISTING_REAL=$(cd "$CLAUDE_AVAD_LINK" 2>/dev/null && pwd -P || echo "")
+      if [ -n "$_EXISTING_REAL" ] && [ "$_EXISTING_REAL" != "$SOURCE_AVAD_DIR" ]; then
+        _SKIP_CLAUDE_REGISTER=1
+      fi
+    fi
+
+    if [ "$_SKIP_CLAUDE_REGISTER" -eq 1 ]; then
+      log ""
+      log "  $CLAUDE_AVAD_LINK already exists as a separate global install."
+      log "  Skipping Claude skill registration to avoid polluting it with"
+      log "  per-worktree symlinks. (Binaries still built locally for dev.)"
+      log ""
+      log "    Global install:  $CLAUDE_AVAD_LINK"
+      log "    This worktree:   $SOURCE_AVAD_DIR"
+      log ""
+      log "  To register this worktree as the active avad, remove the global"
+      log "  install first:  rm -rf $CLAUDE_AVAD_LINK"
+      log ""
+      log "avad built (claude registration skipped)."
+      log "  browse: $BROWSE_BIN"
     else
-      cleanup_prefixed_claude_symlinks "$SOURCE_AVAD_DIR" "$INSTALL_SKILLS_DIR"
+      mkdir -p "$CLAUDE_SKILLS_DIR"
+      _link_or_copy "$SOURCE_AVAD_DIR" "$CLAUDE_AVAD_LINK"
+      log "  symlinked $CLAUDE_AVAD_LINK -> $SOURCE_AVAD_DIR"
+      INSTALL_SKILLS_DIR="$CLAUDE_SKILLS_DIR"
+      INSTALL_AVAD_DIR="$CLAUDE_AVAD_LINK"
+      # Clean up stale symlinks from the opposite prefix mode
+      if [ "$SKILL_PREFIX" -eq 1 ]; then
+        cleanup_old_claude_symlinks "$SOURCE_AVAD_DIR" "$INSTALL_SKILLS_DIR"
+      else
+        cleanup_prefixed_claude_symlinks "$SOURCE_AVAD_DIR" "$INSTALL_SKILLS_DIR"
+      fi
+      "$SOURCE_AVAD_DIR/bin/avad-patch-names" "$SOURCE_AVAD_DIR" "$SKILL_PREFIX"
+      link_claude_skill_dirs "$SOURCE_AVAD_DIR" "$INSTALL_SKILLS_DIR"
+      AVAD_RELINK="$SOURCE_AVAD_DIR/bin/avad-relink"
+      if [ -x "$AVAD_RELINK" ]; then
+        AVAD_SKILLS_DIR="$INSTALL_SKILLS_DIR" AVAD_INSTALL_DIR="$SOURCE_AVAD_DIR" "$AVAD_RELINK" >/dev/null 2>&1 || true
+      fi
+      _OGB_LINK="$INSTALL_SKILLS_DIR/connect-chrome"
+      if [ "$SKILL_PREFIX" -eq 1 ]; then
+        _OGB_LINK="$INSTALL_SKILLS_DIR/avad-connect-chrome"
+      fi
+      if [ -L "$_OGB_LINK" ] || [ ! -e "$_OGB_LINK" ]; then
+        _link_or_copy "avad/open-avad-browser" "$_OGB_LINK"
+      fi
+      log "avad ready (claude)."
+      log "  browse: $BROWSE_BIN"
     fi
-    "$SOURCE_AVAD_DIR/bin/avad-patch-names" "$SOURCE_AVAD_DIR" "$SKILL_PREFIX"
-    link_claude_skill_dirs "$SOURCE_AVAD_DIR" "$INSTALL_SKILLS_DIR"
-    AVAD_RELINK="$SOURCE_AVAD_DIR/bin/avad-relink"
-    if [ -x "$AVAD_RELINK" ]; then
-      AVAD_SKILLS_DIR="$INSTALL_SKILLS_DIR" AVAD_INSTALL_DIR="$SOURCE_AVAD_DIR" "$AVAD_RELINK" >/dev/null 2>&1 || true
-    fi
-    _OGB_LINK="$INSTALL_SKILLS_DIR/connect-chrome"
-    if [ "$SKILL_PREFIX" -eq 1 ]; then
-      _OGB_LINK="$INSTALL_SKILLS_DIR/avad-connect-chrome"
-    fi
-    if [ -L "$_OGB_LINK" ] || [ ! -e "$_OGB_LINK" ]; then
-      ln -snf "avad/open-avad-browser" "$_OGB_LINK"
-    fi
-    log "avad ready (claude)."
-    log "  browse: $BROWSE_BIN"
   fi
 fi
 
@@ -870,21 +958,21 @@ if [ "$INSTALL_KIRO" -eq 1 ]; then
   # Remove old whole-dir symlink from previous installs
   [ -L "$KIRO_AVAD" ] && rm -f "$KIRO_AVAD"
   mkdir -p "$KIRO_AVAD" "$KIRO_AVAD/browse" "$KIRO_AVAD/avad-upgrade" "$KIRO_AVAD/review"
-  ln -snf "$SOURCE_AVAD_DIR/bin" "$KIRO_AVAD/bin"
-  ln -snf "$SOURCE_AVAD_DIR/browse/dist" "$KIRO_AVAD/browse/dist"
-  ln -snf "$SOURCE_AVAD_DIR/browse/bin" "$KIRO_AVAD/browse/bin"
+  _link_or_copy "$SOURCE_AVAD_DIR/bin" "$KIRO_AVAD/bin"
+  _link_or_copy "$SOURCE_AVAD_DIR/browse/dist" "$KIRO_AVAD/browse/dist"
+  _link_or_copy "$SOURCE_AVAD_DIR/browse/bin" "$KIRO_AVAD/browse/bin"
   # ETHOS.md — referenced by "Search Before Building" in all skill preambles
   if [ -f "$SOURCE_AVAD_DIR/ETHOS.md" ]; then
-    ln -snf "$SOURCE_AVAD_DIR/ETHOS.md" "$KIRO_AVAD/ETHOS.md"
+    _link_or_copy "$SOURCE_AVAD_DIR/ETHOS.md" "$KIRO_AVAD/ETHOS.md"
   fi
   # avad-upgrade skill
   if [ -f "$AGENTS_DIR/avad-upgrade/SKILL.md" ]; then
-    ln -snf "$AGENTS_DIR/avad-upgrade/SKILL.md" "$KIRO_AVAD/avad-upgrade/SKILL.md"
+    _link_or_copy "$AGENTS_DIR/avad-upgrade/SKILL.md" "$KIRO_AVAD/avad-upgrade/SKILL.md"
   fi
   # Review runtime assets (individual files, not whole dir)
   for f in checklist.md design-checklist.md greptile-triage.md TODOS-format.md; do
     if [ -f "$SOURCE_AVAD_DIR/review/$f" ]; then
-      ln -snf "$SOURCE_AVAD_DIR/review/$f" "$KIRO_AVAD/review/$f"
+      _link_or_copy "$SOURCE_AVAD_DIR/review/$f" "$KIRO_AVAD/review/$f"
     fi
   done
 

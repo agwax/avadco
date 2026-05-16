@@ -10,11 +10,28 @@
 
 import { validateSkill } from '../test/helpers/skill-parser';
 import { discoverTemplates, discoverSkillFiles } from './discover-skills';
+import { getHostConfig } from '../hosts/index';
 import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
 
+// avad-G overlay: templates whose `dir` is in the claude host's skipSkills
+// list (currently just `claude/SKILL.md.tmpl`, the outside-voice skill for
+// non-Claude hosts) are intentionally not generated for the claude host.
+// Upstream's skill-check doesn't consult skipSkills and reports them as
+// missing — see docs/SOURCE_SYNC_KNOWN_ISSUES.md #17 in avad-G.
+const CLAUDE_SKIP_SKILLS = new Set(getHostConfig('claude').generation.skipSkills ?? []);
+
 const ROOT = path.resolve(import.meta.dir, '..');
+const ROOT_REALPATH = fs.realpathSync(ROOT);
+
+function isRepoRootSymlink(candidateDir: string): boolean {
+  try {
+    return fs.realpathSync(candidateDir) === ROOT_REALPATH;
+  } catch {
+    return false;
+  }
+}
 
 // Find all SKILL.md files (dynamic discovery — no hardcoded list)
 const SKILL_FILES = discoverSkillFiles(ROOT);
@@ -59,16 +76,21 @@ const TEMPLATES = discoverTemplates(ROOT);
 for (const { tmpl, output } of TEMPLATES) {
   const tmplPath = path.join(ROOT, tmpl);
   const outPath = path.join(ROOT, output);
+  const dir = path.basename(path.dirname(tmpl));
   if (!fs.existsSync(tmplPath)) {
-    console.log(`  \u26a0\ufe0f  ${output.padEnd(30)} — no template`);
+    console.log(`  ⚠️  ${output.padEnd(30)} — no template`);
+    continue;
+  }
+  if (CLAUDE_SKIP_SKILLS.has(dir)) {
+    console.log(`  ⚠️  ${output.padEnd(30)} — claude host skipSkills (no local output expected)`);
     continue;
   }
   if (!fs.existsSync(outPath)) {
     hasErrors = true;
-    console.log(`  \u274c ${output.padEnd(30)} — generated file missing! Run: bun run gen:skill-docs`);
+    console.log(`  ❌ ${output.padEnd(30)} — generated file missing! Run: bun run gen:skill-docs`);
     continue;
   }
-  console.log(`  \u2705 ${tmpl.padEnd(30)} \u2192 ${output}`);
+  console.log(`  ✅ ${tmpl.padEnd(30)} → ${output}`);
 }
 
 // Skills without templates
@@ -91,7 +113,12 @@ for (const hostConfig of getExternalHosts()) {
     let count = 0;
     let missing = 0;
     for (const dir of dirs) {
-      const skillMd = path.join(hostDir, dir, 'SKILL.md');
+      const skillDir = path.join(hostDir, dir);
+      if (isRepoRootSymlink(skillDir)) {
+        console.log(`  -  ${dir.padEnd(30)} — sidecar symlink, skipped`);
+        continue;
+      }
+      const skillMd = path.join(skillDir, 'SKILL.md');
       if (fs.existsSync(skillMd)) {
         count++;
         const content = fs.readFileSync(skillMd, 'utf-8');

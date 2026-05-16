@@ -141,8 +141,8 @@ Show summary statistics about the project's learnings.
 
 ```bash
 eval "$(~/.claude/skills/avad/bin/avad-slug 2>/dev/null)"
-AVAD_HOME="${AVAD_HOME:-$HOME/.avad}"
-LEARN_FILE="$AVAD_HOME/projects/$SLUG/learnings.jsonl"
+eval "$(~/.claude/skills/avad/bin/avad-paths)"
+LEARN_FILE="$AVAD_STATE_ROOT/projects/$SLUG/learnings.jsonl"
 if [ -f "$LEARN_FILE" ]; then
   TOTAL=$(wc -l < "$LEARN_FILE" | tr -d ' ')
   echo "TOTAL: $TOTAL entries"
