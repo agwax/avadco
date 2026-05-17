@@ -35,6 +35,12 @@ SKILLS_DIR="${AVAD_SKILLS_DIR:-$(dirname "$INSTALL_DIR")}"
 
 # Read prefix setting
 PREFIX=$("$AVAD_CONFIG" get skill_prefix 2>/dev/null || echo "false")
+PREFIX_NAME=$("$AVAD_CONFIG" get skill_name_prefix 2>/dev/null || echo "avad")
+PREFIX_NAME="${AVAD_SKILL_NAME_PREFIX:-$PREFIX_NAME}"
+PREFIX_NAME="${PREFIX_NAME%-}"
+case "$PREFIX_NAME" in
+  ""|*[!A-Za-z0-9-]*|-*|*-) PREFIX_NAME="avad" ;;
+esac
 
 # Helper: remove old skill entry (symlink or real directory with symlinked SKILL.md)
 _cleanup_skill_entry() {
@@ -56,19 +62,26 @@ for skill_dir in "$INSTALL_DIR"/*/; do
   [ -f "$skill_dir/SKILL.md" ] || continue
 
   if [ "$PREFIX" = "true" ]; then
-    # Don't double-prefix directories already named avad-*
+    # Don't double-prefix directories already named with the selected prefix.
     case "$skill" in
+      "$PREFIX_NAME"-*) link_name="$skill" ;;
       avad-*) link_name="$skill" ;;
-      *)        link_name="avad-$skill" ;;
+      *)        link_name="$PREFIX_NAME-$skill" ;;
     esac
     # Remove old flat entry if it exists (and isn't the same as the new link)
     [ "$link_name" != "$skill" ] && _cleanup_skill_entry "$SKILLS_DIR/$skill"
+    if [ "$PREFIX_NAME" != "avad" ]; then
+      _cleanup_skill_entry "$SKILLS_DIR/avad-$skill"
+    fi
   else
     link_name="$skill"
     # Don't remove avad-* dirs that are their real name (e.g., avad-upgrade)
     case "$skill" in
       avad-*) ;; # Already the real name, no old prefixed link to clean
-      *)        _cleanup_skill_entry "$SKILLS_DIR/avad-$skill" ;;
+      *)
+        _cleanup_skill_entry "$SKILLS_DIR/avad-$skill"
+        [ "$PREFIX_NAME" != "avad" ] && _cleanup_skill_entry "$SKILLS_DIR/$PREFIX_NAME-$skill"
+        ;;
     esac
   fi
   target="$SKILLS_DIR/$link_name"
@@ -81,10 +94,10 @@ for skill_dir in "$INSTALL_DIR"/*/; do
 done
 
 # Patch SKILL.md name: fields to match prefix setting
-"$INSTALL_DIR/bin/avad-patch-names" "$INSTALL_DIR" "$PREFIX"
+"$INSTALL_DIR/bin/avad-patch-names" "$INSTALL_DIR" "$PREFIX" "$PREFIX_NAME"
 
 if [ "$PREFIX" = "true" ]; then
-  echo "Relinked $SKILL_COUNT skills as avad-*"
+  echo "Relinked $SKILL_COUNT skills as $PREFIX_NAME-*"
 else
   echo "Relinked $SKILL_COUNT skills as flat names"
 fi

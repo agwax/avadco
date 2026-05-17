@@ -80,6 +80,8 @@ HOST="claude"
 LOCAL_INSTALL=0
 SKILL_PREFIX=1
 SKILL_PREFIX_FLAG=0
+SKILL_NAME_PREFIX="avad"
+SKILL_NAME_PREFIX_FLAG=0
 TEAM_MODE=0
 NO_TEAM_MODE=0
 while [ $# -gt 0 ]; do
@@ -88,6 +90,8 @@ while [ $# -gt 0 ]; do
     --host=*) HOST="${1#--host=}"; shift ;;
     --local) LOCAL_INSTALL=1; shift ;;
     --prefix)    SKILL_PREFIX=1; SKILL_PREFIX_FLAG=1; shift ;;
+    --skill-prefix) [ -z "$2" ] && echo "Missing value for --skill-prefix (example: avadco)" >&2 && exit 1; SKILL_PREFIX=1; SKILL_PREFIX_FLAG=1; SKILL_NAME_PREFIX="${2%-}"; SKILL_NAME_PREFIX_FLAG=1; shift 2 ;;
+    --skill-prefix=*) SKILL_PREFIX=1; SKILL_PREFIX_FLAG=1; SKILL_NAME_PREFIX="${1#--skill-prefix=}"; SKILL_NAME_PREFIX="${SKILL_NAME_PREFIX%-}"; SKILL_NAME_PREFIX_FLAG=1; shift ;;
     --no-prefix) SKILL_PREFIX=0; SKILL_PREFIX_FLAG=1; shift ;;
     --team)    TEAM_MODE=1; shift ;;
     --no-team) NO_TEAM_MODE=1; shift ;;
@@ -139,6 +143,16 @@ esac
 # Priority: CLI flag > saved config > interactive prompt (or flat default for non-TTY)
 AVAD_CONFIG="$SOURCE_AVAD_DIR/bin/avad-config"
 export AVAD_SETUP_RUNNING=1  # Prevent avad-config post-set hook from triggering relink mid-setup
+_saved_name_prefix="$("$AVAD_CONFIG" get skill_name_prefix 2>/dev/null || true)"
+if [ "$SKILL_NAME_PREFIX_FLAG" -eq 0 ] && [ -n "$_saved_name_prefix" ]; then
+  SKILL_NAME_PREFIX="${_saved_name_prefix%-}"
+fi
+case "$SKILL_NAME_PREFIX" in
+  ""|*[!A-Za-z0-9-]*|-*|*-)
+    echo "Invalid --skill-prefix value: $SKILL_NAME_PREFIX (use letters, numbers, and hyphens; no leading/trailing hyphen)" >&2
+    exit 1
+    ;;
+esac
 if [ "$SKILL_PREFIX_FLAG" -eq 0 ]; then
   _saved_prefix="$("$AVAD_CONFIG" get skill_prefix 2>/dev/null || true)"
   if [ "$_saved_prefix" = "true" ]; then
@@ -156,7 +170,7 @@ if [ "$SKILL_PREFIX_FLAG" -eq 0 ]; then
       echo "  1) Short names: /qa, /ship, /review"
       echo "     Recommended. Clean and fast to type."
       echo ""
-      echo "  2) Namespaced: /avad-qa, /avad-ship, /avad-review"
+      echo "  2) Namespaced: /${SKILL_NAME_PREFIX}-qa, /${SKILL_NAME_PREFIX}-ship, /${SKILL_NAME_PREFIX}-review"
       echo "     Use this if you run other skill packs alongside avad to avoid conflicts."
       echo ""
       printf "Choice [1/2] (default: 1, auto-selects in 10s): "
@@ -170,11 +184,14 @@ if [ "$SKILL_PREFIX_FLAG" -eq 0 ]; then
     fi
     # Save the choice for future runs
     "$AVAD_CONFIG" set skill_prefix "$([ "$SKILL_PREFIX" -eq 1 ] && echo true || echo false)" 2>/dev/null || true
+    "$AVAD_CONFIG" set skill_name_prefix "$SKILL_NAME_PREFIX" 2>/dev/null || true
   fi
 else
   # Flag was passed explicitly — persist the choice
   "$AVAD_CONFIG" set skill_prefix "$([ "$SKILL_PREFIX" -eq 1 ] && echo true || echo false)" 2>/dev/null || true
+  "$AVAD_CONFIG" set skill_name_prefix "$SKILL_NAME_PREFIX" 2>/dev/null || true
 fi
+export AVAD_SKILL_NAME_PREFIX="$SKILL_NAME_PREFIX"
 
 # --local: install to .claude/skills/ in the current working directory (deprecated)
 if [ "$LOCAL_INSTALL" -eq 1 ]; then
@@ -409,7 +426,7 @@ mkdir -p "$HOME/.avad/projects"
 # Creates real directories (not symlinks) at the top level with a SKILL.md symlink
 # inside. This ensures Claude discovers them as top-level skills, not nested under
 # avad/ (which would auto-prefix them as avad-*).
-# When SKILL_PREFIX=1, directories are prefixed with "avad-".
+# When SKILL_PREFIX=1, directories are prefixed with "$SKILL_NAME_PREFIX-".
 # Use --no-prefix to restore flat names.
 link_claude_skill_dirs() {
   local avad_dir="$1"
@@ -423,11 +440,12 @@ link_claude_skill_dirs() {
       # Use frontmatter name: if present (e.g., run-tests/ with name: test → symlink as "test")
       skill_name=$(grep -m1 '^name:' "$skill_dir/SKILL.md" 2>/dev/null | sed 's/^name:[[:space:]]*//' | tr -d '[:space:]')
       [ -z "$skill_name" ] && skill_name="$dir_name"
-      # Apply avad- prefix unless --no-prefix or already prefixed
+      # Apply configured prefix unless --no-prefix or already prefixed
       if [ "$SKILL_PREFIX" -eq 1 ]; then
         case "$skill_name" in
+          "$SKILL_NAME_PREFIX"-*) link_name="$skill_name" ;;
           avad-*) link_name="$skill_name" ;;
-          *)        link_name="avad-$skill_name" ;;
+          *)        link_name="$SKILL_NAME_PREFIX-$skill_name" ;;
         esac
       else
         link_name="$skill_name"
@@ -453,7 +471,7 @@ link_claude_skill_dirs() {
 }
 
 # ─── Helper: remove old unprefixed Claude skill entries ───────────────────────
-# Migration: when switching from flat names to avad- prefixed names,
+# Migration: when switching from flat names to prefixed names,
 # clean up stale symlinks or directories that point into the avad directory.
 cleanup_old_claude_symlinks() {
   local avad_dir="$1"
@@ -461,37 +479,43 @@ cleanup_old_claude_symlinks() {
   local removed=()
   for skill_dir in "$avad_dir"/*/; do
     if [ -f "$skill_dir/SKILL.md" ]; then
-      skill_name="$(basename "$skill_dir")"
-      [ "$skill_name" = "node_modules" ] && continue
+      dir_name="$(basename "$skill_dir")"
+      [ "$dir_name" = "node_modules" ] && continue
       # Skip already-prefixed dirs (avad-upgrade) — no old symlink to clean
-      case "$skill_name" in avad-*) continue ;; esac
-      old_target="$skills_dir/$skill_name"
-      # Remove directory symlinks pointing into avad/
-      if [ -L "$old_target" ]; then
-        link_dest="$(readlink "$old_target" 2>/dev/null || true)"
-        case "$link_dest" in
-          avad/*|*/avad/*)
-            rm -f "$old_target"
-            removed+=("$skill_name")
-            ;;
-        esac
-      # Remove real directories with symlinked SKILL.md pointing into avad/
-      elif [ -d "$old_target" ] && [ -L "$old_target/SKILL.md" ]; then
-        link_dest="$(readlink "$old_target/SKILL.md" 2>/dev/null || true)"
-        case "$link_dest" in
-          *avad*)
-            rm -rf "$old_target"
-            removed+=("$skill_name")
-            ;;
-        esac
-      # Windows install pattern: real dir with real-file SKILL.md (no symlink
-      # available, so we can't readlink to verify provenance). The outer loop
-      # iterates known avad skill names from "$avad_dir"/*, so a name match
-      # plus IS_WINDOWS is safe to treat as avad-managed during a mode flip.
-      elif [ "$IS_WINDOWS" -eq 1 ] && [ -d "$old_target" ] && [ -f "$old_target/SKILL.md" ]; then
-        rm -rf "$old_target"
-        removed+=("$skill_name")
+      case "$dir_name" in avad-*) continue ;; esac
+      old_targets=("$skills_dir/$dir_name")
+      if [ "$SKILL_NAME_PREFIX" != "avad" ]; then
+        old_targets+=("$skills_dir/avad-$dir_name")
       fi
+      for old_target in "${old_targets[@]}"; do
+        old_label="$(basename "$old_target")"
+        # Remove directory symlinks pointing into avad/
+        if [ -L "$old_target" ]; then
+          link_dest="$(readlink "$old_target" 2>/dev/null || true)"
+          case "$link_dest" in
+            avad/*|*/avad/*)
+              rm -f "$old_target"
+              removed+=("$old_label")
+              ;;
+          esac
+        # Remove real directories with symlinked SKILL.md pointing into avad/
+        elif [ -d "$old_target" ] && [ -L "$old_target/SKILL.md" ]; then
+          link_dest="$(readlink "$old_target/SKILL.md" 2>/dev/null || true)"
+          case "$link_dest" in
+            *avad*)
+              rm -rf "$old_target"
+              removed+=("$old_label")
+              ;;
+          esac
+        # Windows install pattern: real dir with real-file SKILL.md (no symlink
+        # available, so we can't readlink to verify provenance). The outer loop
+        # iterates known avad skill names from "$avad_dir"/*, so a name match
+        # plus IS_WINDOWS is safe to treat as avad-managed during a mode flip.
+        elif [ "$IS_WINDOWS" -eq 1 ] && [ -d "$old_target" ] && [ -f "$old_target/SKILL.md" ]; then
+          rm -rf "$old_target"
+          removed+=("$old_label")
+        fi
+      done
     fi
   done
   if [ ${#removed[@]} -gt 0 ]; then
@@ -500,45 +524,51 @@ cleanup_old_claude_symlinks() {
 }
 
 # ─── Helper: remove old prefixed Claude skill entries ─────────────────────────
-# Reverse migration: when switching from avad- prefixed names to flat names,
-# clean up stale avad-* symlinks or directories that point into the avad directory.
+# Reverse migration: when switching from prefixed names to flat names,
+# clean up stale prefixed symlinks or directories that point into the avad directory.
 cleanup_prefixed_claude_symlinks() {
   local avad_dir="$1"
   local skills_dir="$2"
   local removed=()
   for skill_dir in "$avad_dir"/*/; do
     if [ -f "$skill_dir/SKILL.md" ]; then
-      skill_name="$(basename "$skill_dir")"
-      [ "$skill_name" = "node_modules" ] && continue
+      dir_name="$(basename "$skill_dir")"
+      [ "$dir_name" = "node_modules" ] && continue
       # Only clean up prefixed entries for dirs that AREN'T already prefixed
       # (e.g., remove avad-qa but NOT avad-upgrade which is the real dir name)
-      case "$skill_name" in avad-*) continue ;; esac
-      prefixed_target="$skills_dir/avad-$skill_name"
-      # Remove directory symlinks pointing into avad/
-      if [ -L "$prefixed_target" ]; then
-        link_dest="$(readlink "$prefixed_target" 2>/dev/null || true)"
-        case "$link_dest" in
-          avad/*|*/avad/*)
-            rm -f "$prefixed_target"
-            removed+=("avad-$skill_name")
-            ;;
-        esac
-      # Remove real directories with symlinked SKILL.md pointing into avad/
-      elif [ -d "$prefixed_target" ] && [ -L "$prefixed_target/SKILL.md" ]; then
-        link_dest="$(readlink "$prefixed_target/SKILL.md" 2>/dev/null || true)"
-        case "$link_dest" in
-          *avad*)
-            rm -rf "$prefixed_target"
-            removed+=("avad-$skill_name")
-            ;;
-        esac
-      # Windows install pattern: real dir with real-file SKILL.md. Same
-      # reasoning as cleanup_old_claude_symlinks — directory name match plus
-      # IS_WINDOWS is safe during a mode flip.
-      elif [ "$IS_WINDOWS" -eq 1 ] && [ -d "$prefixed_target" ] && [ -f "$prefixed_target/SKILL.md" ]; then
-        rm -rf "$prefixed_target"
-        removed+=("avad-$skill_name")
+      case "$dir_name" in avad-*) continue ;; esac
+      prefixed_targets=("$skills_dir/avad-$dir_name")
+      if [ "$SKILL_NAME_PREFIX" != "avad" ]; then
+        prefixed_targets+=("$skills_dir/$SKILL_NAME_PREFIX-$dir_name")
       fi
+      for prefixed_target in "${prefixed_targets[@]}"; do
+        prefixed_label="$(basename "$prefixed_target")"
+        # Remove directory symlinks pointing into avad/
+        if [ -L "$prefixed_target" ]; then
+          link_dest="$(readlink "$prefixed_target" 2>/dev/null || true)"
+          case "$link_dest" in
+            avad/*|*/avad/*)
+              rm -f "$prefixed_target"
+              removed+=("$prefixed_label")
+              ;;
+          esac
+        # Remove real directories with symlinked SKILL.md pointing into avad/
+        elif [ -d "$prefixed_target" ] && [ -L "$prefixed_target/SKILL.md" ]; then
+          link_dest="$(readlink "$prefixed_target/SKILL.md" 2>/dev/null || true)"
+          case "$link_dest" in
+            *avad*)
+              rm -rf "$prefixed_target"
+              removed+=("$prefixed_label")
+              ;;
+          esac
+        # Windows install pattern: real dir with real-file SKILL.md. Same
+        # reasoning as cleanup_old_claude_symlinks — directory name match plus
+        # IS_WINDOWS is safe during a mode flip.
+        elif [ "$IS_WINDOWS" -eq 1 ] && [ -d "$prefixed_target" ] && [ -f "$prefixed_target/SKILL.md" ]; then
+          rm -rf "$prefixed_target"
+          removed+=("$prefixed_label")
+        fi
+      done
     fi
   done
   if [ ${#removed[@]} -gt 0 ]; then
@@ -547,7 +577,7 @@ cleanup_prefixed_claude_symlinks() {
 }
 
 # ─── Helper: link generated Codex skills into a skills parent directory ──
-# Installs from .agents/skills/avad-* (the generated Codex-format skills)
+# Installs from .agents/skills/<prefix>-* (the generated Codex-format skills)
 # instead of source dirs (which have Claude paths).
 link_codex_skill_dirs() {
   local avad_dir="$1"
@@ -565,13 +595,17 @@ link_codex_skill_dirs() {
     return 1
   fi
 
-  for skill_dir in "$agents_dir"/avad*/; do
+  for skill_dir in "$agents_dir"/*/; do
     if [ -f "$skill_dir/SKILL.md" ]; then
       skill_name="$(basename "$skill_dir")"
       # Skip the sidecar directory — it contains runtime asset symlinks (bin/,
       # browse/), not a skill. Linking it would overwrite the root avad
       # symlink that Step 5 already pointed at the repo root.
       [ "$skill_name" = "avad" ] && continue
+      case "$skill_name" in
+        "$SKILL_NAME_PREFIX"-*|avad-upgrade) ;;
+        *) continue ;;
+      esac
       target="$skills_dir/$skill_name"
       # Create or update symlink
       if [ -L "$target" ] || [ ! -e "$target" ]; then
@@ -770,10 +804,14 @@ link_factory_skill_dirs() {
     return 1
   fi
 
-  for skill_dir in "$factory_dir"/avad*/; do
+  for skill_dir in "$factory_dir"/*/; do
     if [ -f "$skill_dir/SKILL.md" ]; then
       skill_name="$(basename "$skill_dir")"
       [ "$skill_name" = "avad" ] && continue
+      case "$skill_name" in
+        "$SKILL_NAME_PREFIX"-*|avad-upgrade) ;;
+        *) continue ;;
+      esac
       target="$skills_dir/$skill_name"
       if [ -L "$target" ] || [ ! -e "$target" ]; then
         _link_or_copy "$skill_dir" "$target"
@@ -802,10 +840,14 @@ link_opencode_skill_dirs() {
     return 1
   fi
 
-  for skill_dir in "$opencode_dir"/avad*/; do
+  for skill_dir in "$opencode_dir"/*/; do
     if [ -f "$skill_dir/SKILL.md" ]; then
       skill_name="$(basename "$skill_dir")"
       [ "$skill_name" = "avad" ] && continue
+      case "$skill_name" in
+        "$SKILL_NAME_PREFIX"-*|avad-upgrade) ;;
+        *) continue ;;
+      esac
       target="$skills_dir/$skill_name"
       if [ -L "$target" ] || [ ! -e "$target" ]; then
         _link_or_copy "$skill_dir" "$target"
@@ -836,7 +878,7 @@ if [ "$INSTALL_CLAUDE" -eq 1 ]; then
     fi
     # Patch name: fields BEFORE creating symlinks so link_claude_skill_dirs
     # reads the correct (patched) name: values for symlink naming
-    "$SOURCE_AVAD_DIR/bin/avad-patch-names" "$SOURCE_AVAD_DIR" "$SKILL_PREFIX"
+    "$SOURCE_AVAD_DIR/bin/avad-patch-names" "$SOURCE_AVAD_DIR" "$SKILL_PREFIX" "$SKILL_NAME_PREFIX"
     link_claude_skill_dirs "$SOURCE_AVAD_DIR" "$INSTALL_SKILLS_DIR"
     # Self-healing: re-run avad-relink to ensure name: fields and directory
     # names are consistent with the config. This catches cases where an interrupted
@@ -848,7 +890,7 @@ if [ "$INSTALL_CLAUDE" -eq 1 ]; then
     # Backwards-compat alias: /connect-chrome → /open-avad-browser
     _OGB_LINK="$INSTALL_SKILLS_DIR/connect-chrome"
     if [ "$SKILL_PREFIX" -eq 1 ]; then
-      _OGB_LINK="$INSTALL_SKILLS_DIR/avad-connect-chrome"
+      _OGB_LINK="$INSTALL_SKILLS_DIR/$SKILL_NAME_PREFIX-connect-chrome"
     fi
     if [ -L "$_OGB_LINK" ] || [ ! -e "$_OGB_LINK" ]; then
       _link_or_copy "avad/open-avad-browser" "$_OGB_LINK"
@@ -907,7 +949,7 @@ if [ "$INSTALL_CLAUDE" -eq 1 ]; then
       else
         cleanup_prefixed_claude_symlinks "$SOURCE_AVAD_DIR" "$INSTALL_SKILLS_DIR"
       fi
-      "$SOURCE_AVAD_DIR/bin/avad-patch-names" "$SOURCE_AVAD_DIR" "$SKILL_PREFIX"
+      "$SOURCE_AVAD_DIR/bin/avad-patch-names" "$SOURCE_AVAD_DIR" "$SKILL_PREFIX" "$SKILL_NAME_PREFIX"
       link_claude_skill_dirs "$SOURCE_AVAD_DIR" "$INSTALL_SKILLS_DIR"
       AVAD_RELINK="$SOURCE_AVAD_DIR/bin/avad-relink"
       if [ -x "$AVAD_RELINK" ]; then
@@ -915,7 +957,7 @@ if [ "$INSTALL_CLAUDE" -eq 1 ]; then
       fi
       _OGB_LINK="$INSTALL_SKILLS_DIR/connect-chrome"
       if [ "$SKILL_PREFIX" -eq 1 ]; then
-        _OGB_LINK="$INSTALL_SKILLS_DIR/avad-connect-chrome"
+        _OGB_LINK="$INSTALL_SKILLS_DIR/$SKILL_NAME_PREFIX-connect-chrome"
       fi
       if [ -L "$_OGB_LINK" ] || [ ! -e "$_OGB_LINK" ]; then
         _link_or_copy "avad/open-avad-browser" "$_OGB_LINK"
@@ -985,9 +1027,14 @@ if [ "$INSTALL_KIRO" -eq 1 ]; then
   if [ ! -d "$AGENTS_DIR" ]; then
     echo "  warning: no .agents/skills/ directory found — run 'bun run build' first" >&2
   else
-    for skill_dir in "$AGENTS_DIR"/avad*/; do
+    for skill_dir in "$AGENTS_DIR"/*/; do
       [ -f "$skill_dir/SKILL.md" ] || continue
       skill_name="$(basename "$skill_dir")"
+      [ "$skill_name" = "avad" ] && continue
+      case "$skill_name" in
+        "$SKILL_NAME_PREFIX"-*|avad-upgrade) ;;
+        *) continue ;;
+      esac
       target_dir="$KIRO_SKILLS/$skill_name"
       mkdir -p "$target_dir"
       # Generated Codex skills use $HOME/.codex (not ~/), plus $AVAD_ROOT variables.

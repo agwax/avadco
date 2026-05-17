@@ -2234,7 +2234,8 @@ describe('setup script validation', () => {
     const fnEnd = setupContent.indexOf('}', setupContent.indexOf('linked[@]}', fnStart));
     const fnBody = setupContent.slice(fnStart, fnEnd);
     expect(fnBody).toContain('.agents/skills');
-    expect(fnBody).toContain('avad*');
+    expect(fnBody).toContain('"$SKILL_NAME_PREFIX"-*');
+    expect(fnBody).toContain('avad-upgrade');
   });
 
   test('link_claude_skill_dirs creates real directories with absolute SKILL.md symlinks', () => {
@@ -2368,7 +2369,8 @@ describe('setup script validation', () => {
     const fnEnd = setupContent.indexOf('}', setupContent.indexOf('linked[@]}', fnStart));
     const fnBody = setupContent.slice(fnStart, fnEnd);
     expect(fnBody).toContain('SKILL_PREFIX');
-    expect(fnBody).toContain('link_name="avad-$skill_name"');
+    expect(fnBody).toContain('SKILL_NAME_PREFIX');
+    expect(fnBody).toContain('link_name="$SKILL_NAME_PREFIX-$skill_name"');
   });
 
   test('link_claude_skill_dirs preserves already-prefixed dirs', () => {
@@ -2417,6 +2419,33 @@ describe('setup script validation', () => {
     expect(setupContent).toContain('SKILL_PREFIX=1; SKILL_PREFIX_FLAG=1');
   });
 
+  test('setup supports custom skill prefix flag', () => {
+    expect(setupContent).toContain('--skill-prefix)');
+    expect(setupContent).toContain('SKILL_NAME_PREFIX');
+    expect(setupContent).toContain('skill_name_prefix');
+  });
+
+  test('avad-patch-names applies custom prefix inside frontmatter', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avad-prefix-'));
+    try {
+      fs.mkdirSync(path.join(tmpDir, 'review'), { recursive: true });
+      fs.mkdirSync(path.join(tmpDir, 'avad-upgrade'), { recursive: true });
+      fs.writeFileSync(path.join(tmpDir, 'review', 'SKILL.md'), '---\nname: review\n---\n');
+      fs.writeFileSync(path.join(tmpDir, 'avad-upgrade', 'SKILL.md'), '---\nname: avad-upgrade\n---\n');
+
+      const prefixResult = Bun.spawnSync([path.join(ROOT, 'bin', 'avad-patch-names'), tmpDir, 'true', 'avadco']);
+      expect(prefixResult.exitCode).toBe(0);
+      expect(fs.readFileSync(path.join(tmpDir, 'review', 'SKILL.md'), 'utf-8')).toContain('name: avadco-review');
+      expect(fs.readFileSync(path.join(tmpDir, 'avad-upgrade', 'SKILL.md'), 'utf-8')).toContain('name: avad-upgrade');
+
+      const flatResult = Bun.spawnSync([path.join(ROOT, 'bin', 'avad-patch-names'), tmpDir, 'false', 'avadco']);
+      expect(flatResult.exitCode).toBe(0);
+      expect(fs.readFileSync(path.join(tmpDir, 'review', 'SKILL.md'), 'utf-8')).toContain('name: review');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
   test('--prefix and --no-prefix persist to config', () => {
     expect(setupContent).toContain('set skill_prefix');
   });
@@ -2438,7 +2467,8 @@ describe('setup script validation', () => {
     const fnEnd = setupContent.indexOf('}', setupContent.indexOf('removed[@]}', fnStart));
     const fnBody = setupContent.slice(fnStart, fnEnd);
     expect(fnBody).toContain('readlink');
-    expect(fnBody).toContain('avad-$skill_name');
+    expect(fnBody).toContain('avad-$dir_name');
+    expect(fnBody).toContain('$SKILL_NAME_PREFIX-$dir_name');
   });
 
   test('reverse cleanup runs before link when prefix is disabled', () => {
