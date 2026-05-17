@@ -3029,7 +3029,7 @@ Run `pair-agent --client test-agent` on your laptop. Share the ngrok URL with so
 
 - F1 (dual-listener refactor) is bisected as four commits on the branch: rate-limit loosening, new `tunnel-denial-log` module, the server.ts refactor, and the new source-level test suite. Each commit is independently green. Subsequent wave items rebase onto F1 cleanly.
 - Credits: @garagon (critical bug surface in PR #1026 plus SSRF, envelope, DOM-channel coverage, and --from-file PRs), @Hybirdss (PR #1002 concept, superseded by F1 but informed the policy model), @HMAKT99 (PRs #469 and #472 — both ended up already-landed-on-main; credit for surfacing the issues), @theqazi (2 commits from #1073, skills portion deferred pending internal voice review per CLAUDE.md).
-- Codex-reviewed plan stored at `~/.avad/projects/avadco-marketplace/ceo-plans/2026-04-21-security-wave-v1.5.2.md`. Eng-review test plan at `~/.avad/projects/avadco-marketplace/avadco-garrytan-sec-wave-eng-review-test-plan-*.md`.
+- Codex-reviewed plan stored at `~/.avad/projects/avadco-marketplace/ceo-plans/2026-04-21-security-wave-v1.5.2.md`. Eng-review test plan at `~/.avad/projects/avadco-marketplace/avadco-avadco-sec-wave-eng-review-test-plan-*.md`.
 - Non-goal tracked as #1136: switch cookie-import-browser CDP transport from TCP `--remote-debugging-port` to `--remote-debugging-pipe` so the Windows v20 ABE elevation path is closed. Non-trivial (Playwright doesn't expose the pipe transport; needs a minimal CDP-over-pipe client); intentionally deferred from this wave.
 
 ## [1.5.1.0] - 2026-04-20
