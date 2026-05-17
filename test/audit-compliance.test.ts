@@ -31,27 +31,22 @@ describe('Audit compliance', () => {
     expect(tmpl).toContain('$TEST_PASSWORD');
   });
 
-  // Fix 2: Conditional telemetry — binary calls wrapped with existence check
-  test('preamble telemetry calls are conditional on _TEL and binary existence', () => {
-    // After the preamble.ts refactor (Item 9), the bash/telemetry logic lives
-    // in submodules under scripts/resolvers/preamble/. Concatenate all preamble
-    // source (root + submodules) and assert against the combined text so this
-    // test tracks the semantic contract, not the file layout.
-    const preambleDir = join(ROOT, 'scripts/resolvers/preamble');
-    const submoduleFiles = existsSync(preambleDir)
-      ? readdirSync(preambleDir).filter(f => f.endsWith('.ts')).map(f => readFileSync(join(preambleDir, f), 'utf-8'))
-      : [];
+  test('active preamble does not emit update checks or telemetry collection', () => {
     const rootPreamble = readFileSync(join(ROOT, 'scripts/resolvers/preamble.ts'), 'utf-8');
-    const preamble = [rootPreamble, ...submoduleFiles].join('\n');
-    // Pending finalization must check _TEL and binary existence
-    expect(preamble).toContain('_TEL" != "off"');
-    expect(preamble).toContain('-x ');
-    expect(preamble).toContain('avad-telemetry-log');
-    // End-of-skill telemetry must also be conditional
-    const completionIdx = preamble.indexOf('Telemetry (run last)');
-    expect(completionIdx).toBeGreaterThan(-1);
-    const completionSection = preamble.slice(completionIdx);
-    expect(completionSection).toContain('_TEL" != "off"');
+    const bash = readFileSync(join(ROOT, 'scripts/resolvers/preamble/generate-preamble-bash.ts'), 'utf-8');
+    const completion = readFileSync(join(ROOT, 'scripts/resolvers/preamble/generate-completion-status.ts'), 'utf-8');
+
+    expect(rootPreamble).not.toContain('generateUpgradeCheck(ctx)');
+    expect(rootPreamble).not.toContain('generateTelemetryPrompt(ctx)');
+    expect(rootPreamble).not.toContain('generateBrainSyncBlock(ctx)');
+    expect(bash).not.toContain('avad-update-check');
+    expect(bash).not.toContain('avad-telemetry-log');
+    expect(bash).not.toContain('skill-usage.jsonl');
+    expect(completion).not.toContain('avad-telemetry-log');
+    expect(completion).not.toContain('skill-usage.jsonl');
+    expect(completion).not.toContain('_TEL');
+    expect(completion).toContain('Session Timeline (run last)');
+    expect(completion).toContain('avad-timeline-log');
   });
 
   // Round 2 Fix 1: W012 — Bun install uses checksum verification
