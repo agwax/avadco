@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
 # avad-patch-names — patch name: field in SKILL.md frontmatter for prefix mode
-# Usage: avad-patch-names <avad-dir> <true|false|1|0>
+# Usage: avad-patch-names <avad-dir> <true|false|1|0> [skill-name-prefix]
 set -euo pipefail
 
 AVAD_DIR="$1"
 DO_PREFIX="$2"
+PREFIX_NAME="${3:-avad}"
 
 # Normalize prefix arg
 case "$DO_PREFIX" in true|1) DO_PREFIX=1 ;; *) DO_PREFIX=0 ;; esac
+case "$PREFIX_NAME" in
+  ""|*[!A-Za-z0-9-]*|-*|*-)
+    echo "avad-patch-names: invalid prefix '$PREFIX_NAME'" >&2
+    exit 1
+    ;;
+esac
 
 PATCHED=0
 for skill_dir in "$AVAD_DIR"/*/; do
@@ -17,16 +24,46 @@ for skill_dir in "$AVAD_DIR"/*/; do
   cur=$(grep -m1 '^name:' "$skill_dir/SKILL.md" 2>/dev/null | sed 's/^name:[[:space:]]*//' | tr -d '[:space:]' || true)
   [ -z "$cur" ] && continue
   [ "$cur" = "avad" ] && continue  # never prefix root skill
+  base="$cur"
+  if [ "$dir_name" != "$cur" ]; then
+    case "$base" in
+      "$PREFIX_NAME"-*) base="${base#"$PREFIX_NAME"-}" ;;
+      avad-*) base="${base#avad-}" ;;
+    esac
+  fi
   if [ "$DO_PREFIX" -eq 1 ]; then
-    case "$cur" in avad-*) continue ;; esac
-    new="avad-$cur"
+    [ "$cur" = "$PREFIX_NAME-$base" ] && continue
+    case "$dir_name" in
+      "$PREFIX_NAME"-*|avad-*) [ "$dir_name" = "$cur" ] && continue ;; # inherently prefixed (avad-upgrade)
+    esac
+    new="$PREFIX_NAME-$base"
   else
-    case "$cur" in avad-*) ;; *) continue ;; esac
     [ "$dir_name" = "$cur" ] && continue  # inherently prefixed (avad-upgrade)
-    new="${cur#avad-}"
+    case "$cur" in
+      "$PREFIX_NAME"-*) new="${cur#"$PREFIX_NAME"-}" ;;
+      avad-*) new="${cur#avad-}" ;;
+      *) continue ;;
+    esac
   fi
   tmp="$(mktemp "${skill_dir}/SKILL.md.XXXXXX")"
-  sed "1,/^---$/s/^name:[[:space:]]*${cur}/name: ${new}/" "$skill_dir/SKILL.md" > "$tmp" && mv "$tmp" "$skill_dir/SKILL.md"
+  awk -v cur="$cur" -v new="$new" '
+    /^---$/ {
+      if (NR == 1) in_frontmatter = 1;
+      else if (in_frontmatter) in_frontmatter = 0;
+      print;
+      next;
+    }
+    in_frontmatter && $0 ~ /^name:[[:space:]]*/ {
+      value = $0;
+      sub(/^name:[[:space:]]*/, "", value);
+      gsub(/[[:space:]]/, "", value);
+      if (value == cur) {
+        print "name: " new;
+        next;
+      }
+    }
+    { print }
+  ' "$skill_dir/SKILL.md" > "$tmp" && mv "$tmp" "$skill_dir/SKILL.md"
   PATCHED=$((PATCHED + 1))
 done
 if [ "$PATCHED" -gt 0 ]; then

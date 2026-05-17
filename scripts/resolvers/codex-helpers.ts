@@ -1,6 +1,13 @@
 import type { Host } from './types';
 
 const OPENAI_SHORT_DESCRIPTION_LIMIT = 120;
+const EXTERNAL_SKILL_PREFIX = (() => {
+  const value = process.env.AVAD_SKILL_NAME_PREFIX || 'avad';
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(value)) {
+    throw new Error(`Invalid AVAD_SKILL_NAME_PREFIX: ${process.env.AVAD_SKILL_NAME_PREFIX}`);
+  }
+  return value;
+})();
 
 export function extractNameAndDescription(content: string): { name: string; description: string } {
   const fmStart = content.indexOf('---\n');
@@ -65,8 +72,9 @@ policy:
 export function externalSkillName(skillDir: string): string {
   if (skillDir === '.' || skillDir === '') return 'avad';
   // Don't double-prefix: avad-upgrade → avad-upgrade (not avad-avad-upgrade)
+  if (skillDir.startsWith(`${EXTERNAL_SKILL_PREFIX}-`)) return skillDir;
   if (skillDir.startsWith('avad-')) return skillDir;
-  return `avad-${skillDir}`;
+  return `${EXTERNAL_SKILL_PREFIX}-${skillDir}`;
 }
 
 /**

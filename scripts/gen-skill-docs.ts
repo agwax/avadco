@@ -176,6 +176,14 @@ function rewriteSectionBase(content: string): string {
 
 // ─── External Host Helpers ───────────────────────────────────
 
+const EXTERNAL_SKILL_PREFIX = (() => {
+  const value = process.env.AVAD_SKILL_NAME_PREFIX || 'avad';
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(value)) {
+    throw new Error(`Invalid AVAD_SKILL_NAME_PREFIX: ${process.env.AVAD_SKILL_NAME_PREFIX}`);
+  }
+  return value;
+})();
+
 // Re-export local copy for use in this file (matches codex-helpers.ts)
 // Accepts optional frontmatter name to support directory/invocation name divergence
 function externalSkillName(skillDir: string, frontmatterName?: string): string {
@@ -184,8 +192,9 @@ function externalSkillName(skillDir: string, frontmatterName?: string): string {
   // Use frontmatter name when it differs from directory name (e.g., run-tests/ with name: test)
   const baseName = frontmatterName && frontmatterName !== skillDir ? frontmatterName : skillDir;
   // Don't double-prefix: avad-upgrade → avad-upgrade (not avad-avad-upgrade)
+  if (baseName.startsWith(`${EXTERNAL_SKILL_PREFIX}-`)) return baseName;
   if (baseName.startsWith('avad-')) return baseName;
-  return `avad-${baseName}`;
+  return `${EXTERNAL_SKILL_PREFIX}-${baseName}`;
 }
 
 function extractNameAndDescription(content: string): { name: string; description: string } {

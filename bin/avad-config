@@ -43,6 +43,7 @@ CONFIG_HEADER='# avad configuration — edit freely, changes take effect on next
 # ─── Skill naming ────────────────────────────────────────────────────
 # skill_prefix: false       # true = namespace skills as /avad-qa, /avad-ship
 #                           # false = short names /qa, /ship
+# skill_name_prefix: avad   # prefix used when skill_prefix is true
 #
 # ─── Checkpoint ──────────────────────────────────────────────────────
 # checkpoint_mode: explicit # explicit | continuous
@@ -119,6 +120,7 @@ lookup_default() {
     auto_upgrade) echo "false" ;;
     update_check) echo "true" ;;
     skill_prefix) echo "false" ;;
+    skill_name_prefix) echo "avad" ;;
     checkpoint_mode) echo "explicit" ;;
     checkpoint_push) echo "false" ;;
     explain_level) echo "default" ;;
@@ -333,7 +335,7 @@ case "${1:-}" in
       echo "${KEY}: ${VALUE}" >> "$CONFIG_FILE"
     fi
     # Auto-relink skills when prefix setting changes (skip during setup to avoid recursive call)
-    if [ "$KEY" = "skill_prefix" ] && [ -z "${AVAD_SETUP_RUNNING:-}" ]; then
+    if { [ "$KEY" = "skill_prefix" ] || [ "$KEY" = "skill_name_prefix" ]; } && [ -z "${AVAD_SETUP_RUNNING:-}" ]; then
       AVAD_RELINK="$(dirname "$0")/avad-relink"
       [ -x "$AVAD_RELINK" ] && "$AVAD_RELINK" || true
     fi
@@ -345,7 +347,7 @@ case "${1:-}" in
     echo ""
     echo "# ─── Active values (including defaults for unset keys) ───"
     for KEY in proactive routing_declined telemetry auto_upgrade update_check \
-               skill_prefix checkpoint_mode checkpoint_push explain_level \
+               skill_prefix skill_name_prefix checkpoint_mode checkpoint_push explain_level \
                codex_reviews avad_contributor skip_eng_review workspace_root \
                artifacts_sync_mode artifacts_sync_mode_prompted plan_tune_hooks; do
       VALUE=$(grep -E "^${KEY}:" "$CONFIG_FILE" 2>/dev/null | tail -1 | awk '{print $2}' | tr -d '[:space:]' || true)
@@ -361,7 +363,7 @@ case "${1:-}" in
   defaults)
     echo "# avad-config defaults"
     for KEY in proactive routing_declined telemetry auto_upgrade update_check \
-               skill_prefix checkpoint_mode checkpoint_push explain_level \
+               skill_prefix skill_name_prefix checkpoint_mode checkpoint_push explain_level \
                codex_reviews avad_contributor skip_eng_review workspace_root \
                artifacts_sync_mode artifacts_sync_mode_prompted plan_tune_hooks; do
       printf '  %-24s %s\n' "$KEY:" "$(lookup_default "$KEY")"
