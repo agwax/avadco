@@ -339,10 +339,14 @@ describe('gen-skill-docs', () => {
     expect(content).not.toContain('## Completeness Principle');
   });
 
-  test('generated SKILL.md contains telemetry line', () => {
+  test('generated SKILL.md contains local session timeline and no telemetry collection', () => {
     const content = fs.readFileSync(path.join(ROOT, 'SKILL.md'), 'utf-8');
-    expect(content).toContain('skill-usage.jsonl');
-    expect(content).toContain('~/.avad/analytics');
+    expect(content).toContain('## Session Timeline (run last)');
+    expect(content).toContain('avad-timeline-log');
+    expect(content).toContain('_SESSION_ID');
+    expect(content).not.toContain('skill-usage.jsonl');
+    expect(content).not.toContain('avad-telemetry-log');
+    expect(content).not.toContain('avad-update-check');
   });
 
   test('plan-review generated preambles stay under the Option A budget', () => {
@@ -451,7 +455,7 @@ describe('gen-skill-docs', () => {
     }
   });
 
-  test('preamble-using skills have correct skill name in telemetry', () => {
+  test('preamble-using skills have correct skill name in timeline start event', () => {
     const PREAMBLE_SKILLS = [
       { dir: '.', name: 'avad' },
       { dir: 'ship', name: 'ship' },
@@ -1163,13 +1167,13 @@ describe('make-pdf setup ordering', () => {
     const preambleIdx = content.indexOf('## Preamble (run first)');
     const setupIdx = content.indexOf('## MAKE-PDF SETUP');
     const planModeIdx = content.indexOf('## Plan Mode Safe Operations');
-    const telemetryIdx = content.indexOf('## Telemetry (run last)');
+    const timelineIdx = content.indexOf('## Session Timeline (run last)');
     const workflowIdx = content.indexOf('# make-pdf: publication-quality PDFs from markdown');
 
     expect(preambleIdx).toBeGreaterThanOrEqual(0);
     expect(setupIdx).toBeGreaterThan(preambleIdx);
     expect(setupIdx).toBeLessThan(planModeIdx);
-    expect(setupIdx).toBeLessThan(telemetryIdx);
+    expect(setupIdx).toBeLessThan(timelineIdx);
     expect(setupIdx).toBeLessThan(workflowIdx);
     expect(content.match(/^## MAKE-PDF SETUP/gm)?.length ?? 0).toBe(1);
   });
@@ -1421,7 +1425,7 @@ describe('INVOKE_SKILL resolver', () => {
 
   test('INVOKE_SKILL output includes default skip list', () => {
     expect(ceoContent).toContain('Preamble (run first)');
-    expect(ceoContent).toContain('Telemetry (run last)');
+    expect(ceoContent).not.toContain('Telemetry (run last)');
     expect(ceoContent).toContain('AskUserQuestion Format');
   });
 
@@ -1864,7 +1868,7 @@ describe('Codex generation (--host codex)', () => {
     expect(content).toContain('AVAD_ROOT');
     expect(content).toContain('$_ROOT/.agents/skills/avad');
     expect(content).toContain('$AVAD_BIN/avad-config');
-    expect(content).toContain('$AVAD_ROOT/avad-upgrade/SKILL.md');
+    expect(content).not.toContain('$AVAD_ROOT/avad-upgrade/SKILL.md');
     expect(content).not.toContain('~/.codex/skills/avad/bin/avad-config get telemetry');
   });
 
@@ -2570,50 +2574,53 @@ describe('discover-skills hidden directory filtering', () => {
   });
 });
 
-describe('telemetry', () => {
-  test('generated SKILL.md contains telemetry start block', () => {
+describe('session timeline without telemetry', () => {
+  test('generated SKILL.md contains session start block without telemetry config reads', () => {
     const content = fs.readFileSync(path.join(ROOT, 'SKILL.md'), 'utf-8');
-    expect(content).toContain('_TEL_START');
     expect(content).toContain('_SESSION_ID');
-    expect(content).toContain('TELEMETRY:');
-    expect(content).toContain('TEL_PROMPTED:');
-    expect(content).toContain('avad-config get telemetry');
+    expect(content).toContain('avad-timeline-log');
+    expect(content).not.toContain('_TEL_START');
+    expect(content).not.toContain('TELEMETRY:');
+    expect(content).not.toContain('TEL_PROMPTED:');
+    expect(content).not.toContain('avad-config get telemetry');
   });
 
-  test('generated SKILL.md contains telemetry opt-in prompt', () => {
+  test('generated SKILL.md omits telemetry opt-in prompt', () => {
     const content = fs.readFileSync(path.join(ROOT, 'SKILL.md'), 'utf-8');
-    expect(content).toContain('.telemetry-prompted');
-    expect(content).toContain('Help avad get better');
-    expect(content).toContain('avad-config set telemetry community');
-    expect(content).toContain('avad-config set telemetry anonymous');
-    expect(content).toContain('avad-config set telemetry off');
+    expect(content).not.toContain('.telemetry-prompted');
+    expect(content).not.toContain('Help avad get better');
+    expect(content).not.toContain('avad-config set telemetry community');
+    expect(content).not.toContain('avad-config set telemetry anonymous');
+    expect(content).not.toContain('avad-config set telemetry off');
   });
 
-  test('generated SKILL.md contains telemetry epilogue', () => {
+  test('generated SKILL.md contains local timeline epilogue', () => {
     const content = fs.readFileSync(path.join(ROOT, 'SKILL.md'), 'utf-8');
-    expect(content).toContain('Telemetry (run last)');
-    expect(content).toContain('avad-telemetry-log');
-    expect(content).toContain('_TEL_END');
-    expect(content).toContain('_TEL_DUR');
+    expect(content).toContain('Session Timeline (run last)');
+    expect(content).toContain('avad-timeline-log');
+    expect(content).not.toContain('avad-telemetry-log');
+    expect(content).not.toContain('_TEL_END');
+    expect(content).not.toContain('_TEL_DUR');
     expect(content).toContain('SKILL_NAME');
     expect(content).toContain('OUTCOME');
     expect(content).toContain('PLAN MODE EXCEPTION');
   });
 
-  test('generated SKILL.md contains pending marker handling', () => {
+  test('generated SKILL.md omits pending telemetry marker handling', () => {
     const content = fs.readFileSync(path.join(ROOT, 'SKILL.md'), 'utf-8');
-    expect(content).toContain('.pending');
-    expect(content).toContain('_pending_finalize');
+    expect(content).not.toContain('.pending');
+    expect(content).not.toContain('_pending_finalize');
   });
 
-  test('telemetry blocks appear in all skill files that use PREAMBLE', () => {
+  test('timeline blocks appear in all skill files that use PREAMBLE', () => {
     const skills = ['qa', 'ship', 'review', 'plan-ceo-review', 'plan-eng-review', 'retro'];
     for (const skill of skills) {
       const skillPath = path.join(ROOT, skill, 'SKILL.md');
       if (fs.existsSync(skillPath)) {
         const content = fs.readFileSync(skillPath, 'utf-8');
-        expect(content).toContain('_TEL_START');
-        expect(content).toContain('Telemetry (run last)');
+        expect(content).toContain('_SESSION_ID');
+        expect(content).toContain('Session Timeline (run last)');
+        expect(content).not.toContain('Telemetry (run last)');
       }
     }
   });
@@ -2692,23 +2699,16 @@ describe('community fixes wave', () => {
     }
   });
 
-  // #467 — Telemetry: preamble JSONL writes are gated by telemetry setting
-  test('preamble JSONL writes are inside telemetry conditional', () => {
-    const preamble = fs.readFileSync(path.join(ROOT, 'scripts/resolvers/preamble.ts'), 'utf-8');
-    // Find all skill-usage.jsonl write lines
-    const lines = preamble.split('\n');
-    for (let i = 0; i < lines.length; i++) {
-      if (lines[i].includes('skill-usage.jsonl') && lines[i].includes('>>')) {
-        // Look backwards for a telemetry conditional within 5 lines
-        let foundConditional = false;
-        for (let j = i - 1; j >= Math.max(0, i - 5); j--) {
-          if (lines[j].includes('_TEL') && lines[j].includes('off')) {
-            foundConditional = true;
-            break;
-          }
-        }
-        expect(foundConditional).toBe(true);
-      }
+  test('active preamble sources do not write skill usage analytics', () => {
+    const files = [
+      'scripts/resolvers/preamble.ts',
+      'scripts/resolvers/preamble/generate-preamble-bash.ts',
+      'scripts/resolvers/preamble/generate-completion-status.ts',
+    ];
+    for (const file of files) {
+      const content = fs.readFileSync(path.join(ROOT, file), 'utf-8');
+      expect(content).not.toContain('skill-usage.jsonl');
+      expect(content).not.toContain('avad-telemetry-log');
     }
   });
 });
@@ -3094,16 +3094,16 @@ describe('plan-mode-info resolver (handshake-replacement)', () => {
     },
   );
 
-  test('plan-mode-info is wired BEFORE generateUpgradeCheck in preamble', () => {
+  test('plan-mode-info is wired before onboarding prompts in preamble', () => {
     const content = fs.readFileSync(
       path.join(ROOT, 'plan-ceo-review', 'SKILL.md'),
       'utf-8',
     );
     const planModeIdx = content.indexOf(PLAN_MODE_INFO_MARKER);
-    const upgradeIdx = content.indexOf('UPGRADE_AVAILABLE');
+    const lakeIdx = content.indexOf('If `LAKE_INTRO`');
     expect(planModeIdx).toBeGreaterThan(0);
-    expect(upgradeIdx).toBeGreaterThan(0);
-    expect(planModeIdx).toBeLessThan(upgradeIdx);
+    expect(lakeIdx).toBeGreaterThan(0);
+    expect(planModeIdx).toBeLessThan(lakeIdx);
   });
 
   test('0C-bis STOP block present in plan-ceo-review/SKILL.md', () => {

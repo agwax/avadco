@@ -241,10 +241,10 @@ describe('Generated SKILL.md freshness', () => {
   });
 });
 
-// --- Update check preamble validation ---
+// --- Update check preamble removal ---
 
-describe('Update check preamble', () => {
-  const skillsWithUpdateCheck = [
+describe('Update check preamble removal', () => {
+  const skillsUsingPreamble = [
     'SKILL.md', 'browse/SKILL.md', 'qa/SKILL.md',
     'qa-only/SKILL.md',
     'setup-browser-cookies/SKILL.md',
@@ -263,38 +263,29 @@ describe('Update check preamble', () => {
     'cso/SKILL.md',
   ];
 
-  for (const skill of skillsWithUpdateCheck) {
-    test(`${skill} update check line ends with || true`, () => {
+  for (const skill of skillsUsingPreamble) {
+    test(`${skill} omits update-check preamble wiring`, () => {
       const content = fs.readFileSync(path.join(ROOT, skill), 'utf-8');
-      // The second line of the bash block must end with || true
-      // to avoid exit code 1 when _UPD is empty (up to date)
-      const match = content.match(/\[ -n "\$_UPD" \].*$/m);
-      expect(match).not.toBeNull();
-      expect(match![0]).toContain('|| true');
+      expect(content).not.toContain('_UPD');
+      expect(content).not.toContain('avad-update-check');
+      expect(content).not.toContain('UPGRADE_AVAILABLE');
     });
   }
 
-  test('all skills with update check are generated from .tmpl', () => {
-    for (const skill of skillsWithUpdateCheck) {
+  test('all checked preamble skills are generated from .tmpl', () => {
+    for (const skill of skillsUsingPreamble) {
       const tmplPath = path.join(ROOT, skill + '.tmpl');
       expect(fs.existsSync(tmplPath)).toBe(true);
     }
   });
 
-  test('update check bash block exits 0 when up to date', () => {
-    // Simulate the exact preamble command from SKILL.md
-    const result = Bun.spawnSync(['bash', '-c',
-      '_UPD=$(echo "" || true); [ -n "$_UPD" ] && echo "$_UPD" || true'
-    ], { stdout: 'pipe', stderr: 'pipe' });
-    expect(result.exitCode).toBe(0);
-  });
-
-  test('update check bash block exits 0 when upgrade available', () => {
-    const result = Bun.spawnSync(['bash', '-c',
-      '_UPD=$(echo "UPGRADE_AVAILABLE 0.3.3 0.4.0" || true); [ -n "$_UPD" ] && echo "$_UPD" || true'
-    ], { stdout: 'pipe', stderr: 'pipe' });
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout.toString().trim()).toBe('UPGRADE_AVAILABLE 0.3.3 0.4.0');
+  test('active preamble bash source omits update-check command', () => {
+    const content = fs.readFileSync(
+      path.join(ROOT, 'scripts/resolvers/preamble/generate-preamble-bash.ts'),
+      'utf-8',
+    );
+    expect(content).not.toContain('avad-update-check');
+    expect(content).not.toContain('_UPD');
   });
 });
 
