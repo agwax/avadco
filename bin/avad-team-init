@@ -54,11 +54,11 @@ fi
 if [ "$MODE" = "optional" ]; then
   SNIPPET='## avad (recommended)
 
-This project uses [avad](https://github.com/avadco/marketplace) for AI-assisted workflows.
+This project uses [avad](https://github.com/agwax/avadco) for AI-assisted workflows.
 Install it for the best experience:
 
 ```bash
-git clone --depth 1 https://github.com/avadco/marketplace.git ~/.claude/skills/avad
+git clone --depth 1 https://github.com/agwax/avadco.git ~/.claude/skills/avad
 cd ~/.claude/skills/avad && ./setup --team
 ```
 
@@ -78,7 +78,7 @@ If AVAD_MISSING: STOP. Do not proceed. Tell the user:
 > avad is required for all AI-assisted work in this repo.
 > Install it:
 > ```bash
-> git clone --depth 1 https://github.com/avadco/marketplace.git ~/.claude/skills/avad
+> git clone --depth 1 https://github.com/agwax/avadco.git ~/.claude/skills/avad
 > cd ~/.claude/skills/avad && ./setup --team
 > ```
 > Then restart your AI coding tool.
@@ -122,7 +122,7 @@ BLOCKED: avad is not installed globally.
 avad is required for AI-assisted work in this repo.
 
 Install it:
-  git clone --depth 1 https://github.com/avadco/marketplace.git ~/.claude/skills/avad
+  git clone --depth 1 https://github.com/agwax/avadco.git ~/.claude/skills/avad
   cd ~/.claude/skills/avad && ./setup --team
 
 Then restart your AI coding tool.
@@ -188,5 +188,5 @@ if [ ${#GENERATED[@]} -gt 0 ]; then
 fi
 echo ""
 echo "Each developer then runs:"
-echo "  git clone --depth 1 https://github.com/avadco/marketplace.git ~/.claude/skills/avad"
+echo "  git clone --depth 1 https://github.com/agwax/avadco.git ~/.claude/skills/avad"
 echo "  cd ~/.claude/skills/avad && ./setup --team"

@@ -187,6 +187,37 @@ describe('avad-relink (#578)', () => {
     expect(fs.lstatSync(path.join(skillsDir, 'qa', 'SKILL.md')).isSymbolicLink()).toBe(true);
   });
 
+  test('creates a thin root alias wrapper for the /avad slash command', () => {
+    setupMockInstall(['qa']);
+    fs.writeFileSync(
+      path.join(installDir, 'SKILL.md'),
+      '---\nname: avad\ndescription: root\n---\n# avad',
+    );
+
+    run(`${path.join(installDir, 'bin', 'avad-config')} set skill_prefix false`, {
+      AVAD_INSTALL_DIR: installDir,
+      AVAD_SKILLS_DIR: skillsDir,
+    });
+    run(`${path.join(installDir, 'bin', 'avad-relink')}`, {
+      AVAD_INSTALL_DIR: installDir,
+      AVAD_SKILLS_DIR: skillsDir,
+    });
+
+    const aliasDir = path.join(skillsDir, '_avad-command');
+    const aliasSkill = path.join(aliasDir, 'SKILL.md');
+    expect(fs.lstatSync(aliasDir).isDirectory()).toBe(true);
+    expect(fs.lstatSync(aliasDir).isSymbolicLink()).toBe(false);
+    expect(fs.lstatSync(aliasSkill).isSymbolicLink()).toBe(true);
+    expect(fs.readlinkSync(aliasSkill)).toBe(path.join(installDir, 'SKILL.md'));
+    expect(fs.readFileSync(aliasSkill, 'utf-8')).toContain('name: avad');
+
+    run(`${path.join(installDir, 'bin', 'avad-config')} set skill_prefix true`, {
+      AVAD_INSTALL_DIR: installDir,
+      AVAD_SKILLS_DIR: skillsDir,
+    });
+    expect(fs.existsSync(aliasSkill)).toBe(true);
+  });
+
   // FIRST INSTALL: --no-prefix must create ONLY flat names, zero avad-* pollution
   test('first install --no-prefix: only flat names exist, zero avad-* entries', () => {
     setupMockInstall(['qa', 'ship', 'review', 'plan-ceo-review', 'avad-upgrade']);

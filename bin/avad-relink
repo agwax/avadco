@@ -37,7 +37,6 @@ SKILLS_DIR="${AVAD_SKILLS_DIR:-$(dirname "$INSTALL_DIR")}"
 PREFIX=$("$AVAD_CONFIG" get skill_prefix 2>/dev/null || echo "false")
 PREFIX_NAME=$("$AVAD_CONFIG" get skill_name_prefix 2>/dev/null || echo "avad")
 PREFIX_NAME="${AVAD_SKILL_NAME_PREFIX:-$PREFIX_NAME}"
-PREFIX_NAME="${PREFIX_NAME%-}"
 case "$PREFIX_NAME" in
   ""|*[!A-Za-z0-9-]*|-*|*-) PREFIX_NAME="avad" ;;
 esac
@@ -51,6 +50,17 @@ _cleanup_skill_entry() {
     rm -rf "$entry"
   fi
 }
+
+_link_root_skill_alias() {
+  local target="$SKILLS_DIR/_avad-command"
+
+  [ -f "$INSTALL_DIR/SKILL.md" ] || return 0
+  [ -L "$target" ] && rm -f "$target"
+  mkdir -p "$target"
+  ln -snf "$INSTALL_DIR/SKILL.md" "$target/SKILL.md"
+}
+
+_link_root_skill_alias
 
 # Discover skills (directories with SKILL.md, excluding meta dirs)
 SKILL_COUNT=0
