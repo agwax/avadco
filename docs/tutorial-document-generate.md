@@ -4,7 +4,7 @@ You'll run `/document-generate` against a project you already have, watch it wri
 
 ## What you'll need
 
-- avad installed (`git clone --single-branch --depth 1 https://github.com/avadco/marketplace.git ~/.claude/skills/avad && cd ~/.claude/skills/avad && ./setup`)
+- avad installed (`git clone --single-branch --depth 1 https://github.com/agwax/avadco.git ~/.claude/skills/avad && cd ~/.claude/skills/avad && ./setup`)
 - Claude Code running in any project that has at least one piece of public surface (a CLI command, an exported function, a config option, a skill, an API endpoint)
 - About 90 seconds
 

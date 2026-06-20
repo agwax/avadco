@@ -85,8 +85,8 @@ export interface ErrorContextEntry {
  * (per ED1 — gbrain-side session_id dedup uses repo as a tag).
  *
  * Examples:
- *   https://github.com/avadco/marketplace.git → github.com/avadco/marketplace
- *   git@github.com:avadco/marketplace.git     → github.com/avadco/marketplace
+ *   https://github.com/agwax/avadco.git → github.com/agwax/avadco
+ *   git@github.com:agwax/avadco.git     → github.com/agwax/avadco
  *   ssh://git@gitlab.com/foo/bar           → gitlab.com/foo/bar
  *   (empty / null)                         → ""
  */

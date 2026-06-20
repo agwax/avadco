@@ -138,6 +138,6 @@ describe('welcome page served via HTTP', () => {
 
   test('has footer with attribution', () => {
     expect(html).toContain('naifco');
-    expect(html).toContain('github.com/avadco/marketplace');
+    expect(html).toContain('github.com/agwax/avadco');
   });
 });

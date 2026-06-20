@@ -2775,7 +2775,7 @@ If you have been seeing `/codex review` fail on argv parsing since Codex CLI hit
 ## **`avad-update-check` resolves remote VERSION via a SHA-pinned URL.**
 ## **A semver-order guard makes sure the script never proposes a downgrade.**
 
-The version check now runs `git ls-remote https://github.com/avadco/marketplace.git refs/heads/main` to get the live HEAD SHA, then fetches `raw.githubusercontent.com/avadco/marketplace/<SHA>/VERSION`. SHA-pinned raw URLs are immediately consistent, so a freshly-published VERSION shows up right away instead of trailing behind the branch-raw CDN by several minutes. A second guard treats `REMOTE < LOCAL` as up-to-date, so transient stale-CDN responses and dev installs running ahead of main can never produce a backwards `UPGRADE_AVAILABLE` line. The `git ls-remote` call is fenced with `GIT_TERMINAL_PROMPT=0` plus a 5-second low-speed timeout so flaky networks and captive portals cannot hang a skill preamble.
+The version check now runs `git ls-remote https://github.com/agwax/avadco.git refs/heads/main` to get the live HEAD SHA, then fetches `raw.githubusercontent.com/agwax/avadco/<SHA>/VERSION`. SHA-pinned raw URLs are immediately consistent, so a freshly-published VERSION shows up right away instead of trailing behind the branch-raw CDN by several minutes. A second guard treats `REMOTE < LOCAL` as up-to-date, so transient stale-CDN responses and dev installs running ahead of main can never produce a backwards `UPGRADE_AVAILABLE` line. The `git ls-remote` call is fenced with `GIT_TERMINAL_PROMPT=0` plus a 5-second low-speed timeout so flaky networks and captive portals cannot hang a skill preamble.
 
 ### The numbers that matter
 
@@ -2800,7 +2800,7 @@ Run `/avad-upgrade` immediately after a new release and the script finds the new
 
 #### Fixed
 
-- **`bin/avad-update-check`** — replaced the unconditional `curl` of `raw.githubusercontent.com/.../main/VERSION` with a SHA-pinned fetch path that resolves the live HEAD via `git ls-remote` first, then curls `raw.githubusercontent.com/avadco/marketplace/<SHA>/VERSION`. Branch-raw fetch kept as fallback when `git ls-remote` is unavailable or `AVAD_REMOTE_URL` is explicitly set.
+- **`bin/avad-update-check`** — replaced the unconditional `curl` of `raw.githubusercontent.com/.../main/VERSION` with a SHA-pinned fetch path that resolves the live HEAD via `git ls-remote` first, then curls `raw.githubusercontent.com/agwax/avadco/<SHA>/VERSION`. Branch-raw fetch kept as fallback when `git ls-remote` is unavailable or `AVAD_REMOTE_URL` is explicitly set.
 - **`bin/avad-update-check`** — added a semver-order guard. After fetching REMOTE, the script runs `sort -V` to confirm REMOTE > LOCAL before emitting `UPGRADE_AVAILABLE`. When LOCAL is at or ahead of REMOTE, it writes `UP_TO_DATE` and exits silently.
 - **`bin/avad-update-check`** — fenced `git ls-remote` with `GIT_TERMINAL_PROMPT=0`, `GIT_HTTP_LOW_SPEED_LIMIT=1000`, and `GIT_HTTP_LOW_SPEED_TIME=5` so a flaky network cannot hang every skill preamble.
 
@@ -3741,7 +3741,7 @@ Both numbers come from running the binaries against the real gbrain v0.25.1 inst
 |---|---|---|---|
 | Memory-ingest writer verb | `gbrain put_page --slug ... --title ...` (CLI rejects: `Unknown command`) | `gbrain put <slug>` with frontmatter (CLI accepts) | from 100% fail to 0% fail |
 | Transcript pages with title/type/tags | none — fields rode CLI flags that no gbrain version accepts | injected into existing frontmatter on every page | search/filter by `--type transcript` actually returns results now |
-| Source id derived for `github.com/avadco/marketplace` | `avad-code-github.com-avadco-marketplace` (38 chars, contains `.`, fails gbrain `[a-z0-9-]{1,32}` validator) | `avad-code-avadco-marketplace` (27 chars, valid) | 100% of github-hosted repos go from rejected to accepted |
+| Source id derived for `github.com/agwax/avadco` | `avad-code-github.com-avadco-marketplace` (38 chars, contains `.`, fails gbrain `[a-z0-9-]{1,32}` validator) | `avad-code-avadco-marketplace` (27 chars, valid) | 100% of github-hosted repos go from rejected to accepted |
 | Availability probe failure mode | every page errors with `Unknown command: put_page` | one clean error: `gbrain CLI not in PATH or missing put subcommand` | log spam goes from N copies to 1 |
 | Available `gbrainPutPage()` timeout | 30 s (auto-link reconciliation hits 30 s on dense brains) | 60 s | brains with hundreds of existing pages stop hitting the ceiling on every put |
 | `gbrainPutPage()` error surface | `Command failed:` (Node truncates 1 MB stderr) | first 300 chars of `err.stderr` | debugging stops requiring strace; the failure is visible |

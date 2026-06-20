@@ -3,7 +3,7 @@
 **Status:** SHIPPED
 **Branch:** fix-1671-profile-migration
 **Date:** 2026-05-23
-**Issue:** https://github.com/avadco/marketplace/issues/1671
+**Issue:** https://github.com/agwax/avadco/issues/1671
 **Original PR that introduced the bug:** avadco/marketplace#1039 / commit `0a803f9` / v1.0.0.0 / 2026-04-18
 
 ## The problem
@@ -14,7 +14,7 @@
 
 The v1.0.0.0 migration moved the read path to `~/.avad/developer-profile.json` but left the writer in `office-hours/SKILL.md.tmpl` writing to the legacy `~/.avad/builder-profile.jsonl`. The `ensure_profile` stub created on first read has `sessions: []`; subsequent writes go to a file the reader never re-reads. Reader and writer disagree on storage.
 
-Full root-cause analysis (including RC2/RC3 follow-ups): https://github.com/avadco/marketplace/issues/1671
+Full root-cause analysis (including RC2/RC3 follow-ups): https://github.com/agwax/avadco/issues/1671
 
 ## The fix
 

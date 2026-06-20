@@ -29,11 +29,11 @@ import {
 
 describe("canonicalizeRemote", () => {
   it("strips https scheme and .git suffix", () => {
-    expect(canonicalizeRemote("https://github.com/avadco/marketplace.git")).toBe("github.com/avadco/marketplace");
+    expect(canonicalizeRemote("https://github.com/agwax/avadco.git")).toBe("github.com/agwax/avadco");
   });
 
   it("normalizes git@host:path scp-style remotes", () => {
-    expect(canonicalizeRemote("git@github.com:avadco/marketplace.git")).toBe("github.com/avadco/marketplace");
+    expect(canonicalizeRemote("git@github.com:agwax/avadco.git")).toBe("github.com/agwax/avadco");
   });
 
   it("strips ssh:// scheme", () => {

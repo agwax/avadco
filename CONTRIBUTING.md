@@ -9,7 +9,7 @@ avad skills are Markdown files that Claude Code discovers from a `skills/` direc
 That's what dev mode does. It symlinks your repo into the local `.claude/skills/` directory so Claude Code reads skills straight from your checkout.
 
 ```bash
-git clone https://github.com/avadco/marketplace.git && cd avad
+git clone https://github.com/agwax/avadco.git && cd avad
 bun install                    # install dependencies
 bin/dev-setup                  # activate dev mode
 ```

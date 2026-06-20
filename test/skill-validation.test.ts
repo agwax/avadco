@@ -6,6 +6,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 const ROOT = path.resolve(import.meta.dir, '..');
+const EXTERNAL_SKILL_PREFIX = process.env.AVAD_SKILL_NAME_PREFIX || 'avad';
 
 // Carved-skill aware (v2 plan T9 / Phase B): a carved skill is a skeleton SKILL.md
 // plus sections/*.md. Read the union so validations of content that moved into a
@@ -1668,6 +1669,7 @@ describe('Codex skill validation', () => {
   const AGENTS_DIR = path.join(ROOT, '.agents', 'skills');
 
   // .agents/ is gitignored (v0.11.2.0) — generate on demand for tests
+  fs.rmSync(AGENTS_DIR, { recursive: true, force: true });
   Bun.spawnSync(['bun', 'run', 'scripts/gen-skill-docs.ts', '--host', 'codex'], {
     cwd: ROOT, stdout: 'pipe', stderr: 'pipe',
   });
@@ -1696,7 +1698,9 @@ describe('Codex skill validation', () => {
       expect(fs.existsSync(claudeMd)).toBe(true);
 
       // Codex variant
-      const codexName = skillDir.startsWith('avad-') ? skillDir : `avad-${skillDir}`;
+      const codexName = skillDir.startsWith(`${EXTERNAL_SKILL_PREFIX}-`) || skillDir.startsWith('avad-')
+        ? skillDir
+        : `${EXTERNAL_SKILL_PREFIX}-${skillDir}`;
       const codexMd = path.join(AGENTS_DIR, codexName, 'SKILL.md');
       expect(fs.existsSync(codexMd)).toBe(true);
     }
@@ -1709,25 +1713,24 @@ describe('Codex skill validation', () => {
     // Claude variant should exist
     expect(fs.existsSync(path.join(ROOT, 'codex', 'SKILL.md'))).toBe(true);
     // Codex variant must NOT exist
-    expect(fs.existsSync(path.join(AGENTS_DIR, 'avad-codex', 'SKILL.md'))).toBe(false);
+    expect(fs.existsSync(path.join(AGENTS_DIR, `${EXTERNAL_SKILL_PREFIX}-codex`, 'SKILL.md'))).toBe(false);
   });
 
   test('/claude skill is external-host-only — no Claude-host variant', () => {
     // Claude host should not get an outside-voice skill that shells into Claude.
     expect(fs.existsSync(path.join(ROOT, 'claude', 'SKILL.md'))).toBe(false);
     // Codex/external hosts should get the generated wrapper.
-    expect(fs.existsSync(path.join(AGENTS_DIR, 'avad-claude', 'SKILL.md'))).toBe(true);
+    expect(fs.existsSync(path.join(AGENTS_DIR, `${EXTERNAL_SKILL_PREFIX}-claude`, 'SKILL.md'))).toBe(true);
   });
 
-  test('Codex skill names follow avad-{name} convention', () => {
+  test('Codex skill names follow configured prefix convention', () => {
     const codexDirs = fs.readdirSync(AGENTS_DIR);
     for (const dir of codexDirs) {
-      // Every directory should start with avad
-      expect(dir.startsWith('avad')).toBe(true);
-      // Root is just 'avad', others are 'avad-{name}'
-      if (dir !== 'avad') {
-        expect(dir.startsWith('avad-')).toBe(true);
+      // Root is just 'avad'; avad-upgrade is inherently prefixed. Others use the configured external prefix.
+      if (dir === 'avad' || dir === 'avad-upgrade') {
+        continue;
       }
+      expect(dir.startsWith(`${EXTERNAL_SKILL_PREFIX}-`)).toBe(true);
     }
   });
 

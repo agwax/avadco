@@ -139,7 +139,7 @@ If `$STASH_OUTPUT` contains "Saved working directory", warn the user: "Note: loc
 ```bash
 PARENT=$(dirname "$INSTALL_DIR")
 TMP_DIR=$(mktemp -d)
-git clone --depth 1 https://github.com/avadco/marketplace.git "$TMP_DIR/avad"
+git clone --depth 1 https://github.com/agwax/avadco.git "$TMP_DIR/avad"
 mv "$INSTALL_DIR" "$INSTALL_DIR.bak"
 mv "$TMP_DIR/avad" "$INSTALL_DIR"
 cd "$INSTALL_DIR" && ./setup
