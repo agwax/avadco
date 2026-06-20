@@ -1,11 +1,7 @@
 ---
 name: avad-upgrade
 version: 1.1.0
-description: |
-  Upgrade avad to the latest version. Detects global vs vendored install,
-  runs the upgrade, and shows what's new. Use when asked to "upgrade avad",
-  "update avad", or "get latest version".
-  Voice triggers (speech-to-text aliases): "upgrade the tools", "update the tools", "gee stack upgrade", "g stack upgrade".
+description: Upgrade avad to the latest version.
 triggers:
   - upgrade avad
   - update avad version
@@ -18,6 +14,15 @@ allowed-tools:
 ---
 <!-- AUTO-GENERATED from SKILL.md.tmpl — do not edit directly -->
 <!-- Regenerate: bun run gen:skill-docs -->
+
+
+## When to invoke this skill
+
+Detects global vs vendored install,
+runs the upgrade, and shows what's new. Use when asked to "upgrade avad",
+"update avad", or "get latest version".
+
+Voice triggers (speech-to-text aliases): "upgrade the tools", "update the tools", "gee stack upgrade", "g stack upgrade".
 
 # /avad-upgrade
 
@@ -134,7 +139,7 @@ If `$STASH_OUTPUT` contains "Saved working directory", warn the user: "Note: loc
 ```bash
 PARENT=$(dirname "$INSTALL_DIR")
 TMP_DIR=$(mktemp -d)
-git clone --depth 1 https://github.com/avadco/marketplace.git "$TMP_DIR/avad"
+git clone --depth 1 https://github.com/agwax/avadco.git "$TMP_DIR/avad"
 mv "$INSTALL_DIR" "$INSTALL_DIR.bak"
 mv "$TMP_DIR/avad" "$INSTALL_DIR"
 cd "$INSTALL_DIR" && ./setup

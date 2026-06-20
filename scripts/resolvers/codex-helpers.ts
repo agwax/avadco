@@ -2,7 +2,7 @@ import type { Host } from './types';
 
 const OPENAI_SHORT_DESCRIPTION_LIMIT = 120;
 const EXTERNAL_SKILL_PREFIX = (() => {
-  const value = (process.env.AVAD_SKILL_NAME_PREFIX || 'avad').replace(/-+$/, '');
+  const value = process.env.AVAD_SKILL_NAME_PREFIX || 'avad';
   if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(value)) {
     throw new Error(`Invalid AVAD_SKILL_NAME_PREFIX: ${process.env.AVAD_SKILL_NAME_PREFIX}`);
   }

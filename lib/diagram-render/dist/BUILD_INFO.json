@@ -1,0 +1,14 @@
+{
+  "name": "avad-diagram-render",
+  "sha256": "5542982f78f377f106fa307238aa5aafe1fc1cbe558d61f9bbfaecf702d98494",
+  "srcSha256": "1d317ece4c7d26967f95dc4721cd80435e6a537e089608bb62761128eee3d3ba",
+  "bytes": 9645577,
+  "bunVersion": "1.3.13",
+  "deps": {
+    "@excalidraw/excalidraw": "0.18.0",
+    "@excalidraw/mermaid-to-excalidraw": "1.1.2",
+    "mermaid": "11.12.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}

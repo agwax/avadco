@@ -6,7 +6,6 @@ set -euo pipefail
 AVAD_DIR="$1"
 DO_PREFIX="$2"
 PREFIX_NAME="${3:-avad}"
-PREFIX_NAME="${PREFIX_NAME%-}"
 
 # Normalize prefix arg
 case "$DO_PREFIX" in true|1) DO_PREFIX=1 ;; *) DO_PREFIX=0 ;; esac

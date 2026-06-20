@@ -28,8 +28,11 @@ afterEach(() => {
 });
 
 function run(...args: string[]): { stdout: string; stderr: string; status: number } {
+  // avad-config precedence is `${AVAD_HOME:-${AVAD_STATE_DIR:-$HOME/.avad}}`,
+  // so AVAD_HOME from the developer's parent env wins over the test's
+  // AVAD_STATE_DIR. Override both to isolate from the real ~/.avad.
   const res = spawnSync(BIN_CONFIG, args, {
-    env: { ...process.env, AVAD_STATE_DIR: tmpHome },
+    env: { ...process.env, AVAD_STATE_DIR: tmpHome, AVAD_HOME: tmpHome },
     encoding: 'utf-8',
     cwd: ROOT,
   });
@@ -59,9 +62,13 @@ describe('avad-config explain_level', () => {
     expect(run('get', 'explain_level').stdout).toBe('default');
   });
 
-  test('get with unset explain_level returns empty (preamble default takes over)', () => {
-    // No prior set → no config file → empty output
-    expect(run('get', 'explain_level').stdout).toBe('');
+  test('get with unset explain_level returns the documented default', () => {
+    // avad-config returns the documented default ("default") when the
+    // key is absent from config.yaml — see bin/avad-config:103. Earlier
+    // versions of this test expected "" (preamble shell substitution),
+    // but the script ships defaults inline so callers always get a
+    // usable value without bash fallback gymnastics.
+    expect(run('get', 'explain_level').stdout).toBe('default');
   });
 
   test('config header documents explain_level', () => {
