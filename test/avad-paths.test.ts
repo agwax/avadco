@@ -41,12 +41,28 @@ describe('avad-paths', () => {
     expect(got.AVAD_STATE_ROOT).toBe('/tmp/explicit-state');
   });
 
-  test('CLAUDE_PLUGIN_DATA wins over HOME when AVAD_HOME unset', () => {
-    const got = run({
-      CLAUDE_PLUGIN_DATA: '/tmp/plugin-data',
+  test('CLAUDE_PLUGIN_DATA ignored when CLAUDE_PLUGIN_ROOT is absent or non-avad', () => {
+    // Without CLAUDE_PLUGIN_ROOT, falls through to HOME path.
+    const noRoot = run({ CLAUDE_PLUGIN_DATA: '/tmp/plugin-data', HOME: '/tmp/home' });
+    expect(noRoot.AVAD_STATE_ROOT).toBe('/tmp/home/.avad');
+
+    // With a CLAUDE_PLUGIN_ROOT that doesn't contain "avad" (e.g. the codex plugin),
+    // still falls through to HOME path — this is the cross-plugin contamination scenario.
+    const wrongRoot = run({
+      CLAUDE_PLUGIN_DATA: '/tmp/codex-data',
+      CLAUDE_PLUGIN_ROOT: '/tmp/openai-codex',
       HOME: '/tmp/home',
     });
-    expect(got.AVAD_STATE_ROOT).toBe('/tmp/plugin-data');
+    expect(wrongRoot.AVAD_STATE_ROOT).toBe('/tmp/home/.avad');
+  });
+
+  test('CLAUDE_PLUGIN_DATA respected when CLAUDE_PLUGIN_ROOT identifies avad', () => {
+    const got = run({
+      CLAUDE_PLUGIN_DATA: '/tmp/avad-plugin-data',
+      CLAUDE_PLUGIN_ROOT: '/tmp/avad-avadco',
+      HOME: '/tmp/home',
+    });
+    expect(got.AVAD_STATE_ROOT).toBe('/tmp/avad-plugin-data');
   });
 
   test('HOME-derived state root when AVAD_HOME and CLAUDE_PLUGIN_DATA unset', () => {
